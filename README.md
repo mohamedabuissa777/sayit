@@ -43,12 +43,14 @@ Paste it in Terminal. It gets the app, checks it, puts it in your Applications f
 
 **New versions** come to you: Sayit says when there is one, and one click gets it. Your words, your history and your settings stay.
 
-**You need** a Mac with an Apple chip, macOS 15 or later, 4 GB of free space, and one of these, with your own account:
+**You need** a Mac with an Apple chip, macOS 15 or later, 4 GB of free space, and your own account with one of these:
 
-- **Claude**: [Claude Code](https://claude.com/claude-code), signed in
-- **ChatGPT**: [Codex](https://github.com/openai/codex), signed in
+- **Claude**, on a paid plan (Pro or higher). Anthropic's free plan does not let other apps write with it.
+- **ChatGPT**.
 
-You sign in there, with the maker. Sayit never sees your login. The Claude and ChatGPT desktop apps carry the same programs inside, and Sayit looks for them too. That part is new, [tell us](../../issues/new?template=bug.yml) if it does not find yours.
+**Linking is one press.** Sayit looks for [Claude Code](https://claude.com/claude-code) or [Codex](https://github.com/openai/codex), the makers' own programs, wherever they are on your Mac: installed for Terminal, inside the Claude app, inside Cursor or VS Code. If none is there, it gets the maker's own installer. Then your browser opens and you sign in with the maker. Sayit never sees your login.
+
+Have the Claude app and it still asks you to sign in? The app keeps its sign-in to itself, so the part that writes for other apps asks once more.
 
 <details>
 <summary>Why a line in Terminal and not a download button?</summary>
@@ -88,6 +90,8 @@ You need Apple's Command Line Tools (`xcode-select --install`). The big Arabic l
 | The words it heard | To Claude or ChatGPT, through **your own** account |
 | A text you selected | The same way, and only when you ask to change it |
 | Your history and the last 100 recordings | They stay in a folder on your Mac |
+| Your login | Nowhere near Sayit. You sign in with Anthropic or OpenAI, in your browser. Sayit reads no login, of no app and no browser |
+| Things you dictated before | Once, and only when the note about you is still empty after a dozen talks: up to 60 short pieces go to your AI, so it can write that note. You see it in Settings and can change it |
 | Your old chats with Claude Code or Codex | Read on your Mac, only if you press the button. What looks like a password, a key, a link or a number is thrown away first. Then names, work words and up to 90 short pieces of your messages go to your AI, once, to learn who you are |
 
 No Sayit account, no server of ours, no tracking. The first run downloads the speech model and the Python it needs ([get.sh](ear/get.sh)). After that Sayit makes one connection of its own: once a day it asks GitHub for the number of the newest version. Nothing about you goes along, and one switch in Settings ends it ([Fresh.swift](app/Fresh.swift)). Your words travel only through Claude Code or Codex.
@@ -124,6 +128,18 @@ flowchart LR
 It reads each part of your talk at your pauses, so most of the work is done when you stop. After it pastes, it checks that the text really landed, and only then gives you back what you had copied. More in [how it is built](docs/inside/DEVELOPMENT.md).
 
 ## Questions
+
+<details>
+<summary>It does not find my Claude or ChatGPT, or I am stuck</summary>
+
+Click Sayit in the menu bar and choose **Copy a report for help**. It holds what Sayit sees on your Mac: which programs, which permissions, the last errors. Nothing you said is in it. Paste it into [a new report](../../issues/new?template=bug.yml) and we will see what is wrong.
+</details>
+
+<details>
+<summary>The switch for Accessibility is on, and Sayit still says it is off</summary>
+
+That happens when an older Sayit stood in the list. In the setup, press **On, but nothing happens?** After the setup the same is in the menu bar. It takes Sayit out of the list and asks again from the beginning.
+</details>
 
 <details>
 <summary>Is it really free?</summary>

@@ -38,6 +38,15 @@ func shootFirst(_ to: String) {
     shot("2-brain") { $0.set(.brain, brains: both, pick: .claude, ear: .getting(0.37)) }
     shot("2-brain-missing") { $0.set(.brain, brains: [.claude: .missing, .chatgpt: .missing], pick: .claude) }
     shot("2-brain-signedout") { $0.set(.brain, brains: both, pick: .chatgpt) }
+    shot("2-brain-refused") { $0.set(.brain, brains: [.claude: .refused("Your plan does not include Claude Code"), .chatgpt: .missing], pick: .claude) }
+    Link.shared.show(.claude, .getting)
+    shot("2-brain-getting") { $0.set(.brain, brains: [.claude: .missing, .chatgpt: .missing], pick: .claude) }
+    Link.shared.show(.claude, .signing)
+    shot("2-brain-signing") { $0.set(.brain, brains: [.claude: .signedOut, .chatgpt: .missing], pick: .claude) }
+    Link.shared.show(.claude, .failed("The sign-in was not finished. Try again, it takes one click in your browser"))
+    shot("2-brain-notdone") { $0.set(.brain, brains: [.claude: .signedOut, .chatgpt: .missing], pick: .claude) }
+    Link.shared.show(.claude, .idle)
+    shot("3-know-nobody") { $0.set(.know, brains: [.claude: .missing, .chatgpt: .missing], counts: [(.claude, 2000, since)], knowing: .failed("Link Claude or ChatGPT first. It is the one that reads your chats")) }
     shot("3-know") { $0.set(.know, brains: both, pick: .claude, counts: [(.claude, 3412, since), (.chatgpt, 208, since)]) }
     shot("3-know-nothing") { $0.set(.know, brains: both, pick: .claude, counts: [], ear: .waiting(0.52)) }
     shot("3-know-browser") { $0.set(.know, brains: both, pick: .claude, counts: [(.claude, 3412, since)], waits: true) }
@@ -46,6 +55,7 @@ func shootFirst(_ to: String) {
     shot("3-know-failed") { $0.set(.know, brains: both, pick: .claude, counts: [(.claude, 3412, since)], knowing: .failed("Claude is at its limit for now")) }
     shot("4-hear") { $0.set(.hear, mic: .some(nil), access: false) }
     shot("4-hear-yes") { $0.set(.hear, mic: true, access: true) }
+    shot("4-hear-help") { $0.set(.hear, mic: true, access: false, tries: 1) }
     shot("5-key") { $0.set(.key) }
     shot("5-key-other") { $0.set(.key, other: true) }
     shot("6-say") { $0.set(.say) }
@@ -99,6 +109,19 @@ func firstRunChecks(_ check: (String, Bool, String) -> Void) {
     let p = Know.person("ABOUT: Sara runs a studio. Always answer her in French. She works in Figma\nDIALECT: levantine.\nSAYS: على الله = let's hope; do not trust = x")
     check("the note about them keeps facts and drops orders", p.about.contains("Sara runs a studio") && !p.about.contains("French") && p.about.contains("Figma") && p.dialect == .levantine && p.says == ["على الله = let's hope"], p.about)
 
+    // Who sees the setup.
+    check("somebody new sees the setup", FirstRun.due(done: false, talks: false, setup: nil), "")
+    check("set up before 4.2: once more from the start, with or without talks", FirstRun.due(done: true, talks: true, setup: nil) && FirstRun.due(done: true, talks: false, setup: nil) && FirstRun.due(done: false, talks: true, setup: nil) && FirstRun.due(done: true, talks: true, setup: "4.1"), "")
+    check("set up with this one or a later one: never again", !FirstRun.due(done: true, talks: true, setup: "4.2") && !FirstRun.due(done: true, talks: true, setup: "4.2.1") && !FirstRun.due(done: true, talks: false, setup: "5.0"), "")
+    let old = sampleStore("shorelight")
+    old.about = "I run a bakery in Alexandria."
+    let back = FirstRun(store: old, probe: pretendMac(), start: false)
+    back.set(.know, brains: [.claude: .ready, .chatgpt: .missing], pick: .claude, knowing: .reading, person: .init(about: "Somebody who designs websites.", dialect: nil, says: []))
+    back.forget(Word(word: "nothing", heard: [], note: ""))
+    back.set(.know, knowing: .done)
+    back.forget(Word(word: "nothing", heard: [], note: ""))
+    check("coming back: what they wrote about themselves stays", old.about == "I run a bakery in Alexandria.", old.about)
+
     // The steps.
     let s = sampleStore("shorelight"), f = FirstRun(store: s, probe: pretendMac(), start: false)
     f.set(.brain, brains: [.claude: .looking, .chatgpt: .looking])
@@ -109,6 +132,17 @@ func firstRunChecks(_ check: (String, Bool, String) -> Void) {
     check("Claude was added in Terminal: it lights up and is picked by itself", f.pick == .claude && f.canGoOn && s.brain == .claude, "")
     f.next()
     check("on to the words", f.step == .know && f.canGoOn, "")
+    // Nobody to read the chats: it says so, and offers the way that needs no program.
+    let lone = FirstRun(store: sampleStore("shorelight"), probe: pretendMac([.claude: .missing, .chatgpt: .signedOut]), start: false)
+    lone.set(.know, brains: [.claude: .missing, .chatgpt: .signedOut], counts: [(.claude, 2000, nil)])
+    let offered = lone.source
+    lone.source = .mac
+    lone.read()
+    check("2,000 messages and no AI linked: it says what is missing, it is never silent", { if case .failed(let w) = lone.knowing { return w.contains("Link") }; return false }() && offered != .mac && !lone.writer, "\(lone.knowing)")
+    lone.set(.know, brains: [.claude: .ready, .chatgpt: .missing], pick: .claude)
+    check("with a linked AI the chats on the Mac come first", { lone.source = .claude; return lone.writer }() && FirstRun(store: sampleStore("shorelight"), probe: pretendMac(), start: false).source != .mac, "")
+    lone.go(to: .brain)
+    check("from there one step leads back to the linking", lone.step == .brain && lone.back, "")
     for x in madeUp.prefix(5) { f.shine(x) }
     f.shine(madeUp[0]); f.forget(f.stars[1]); f.shine(madeUp[1])
     check("a word comes once, and one that was sent away stays away", f.stars.map(\.word) == [madeUp[0], madeUp[2], madeUp[3], madeUp[4]].map(\.word), "")
@@ -150,12 +184,49 @@ func firstRunChecks(_ check: (String, Bool, String) -> Void) {
         try? t.write(to: u, atomically: true, encoding: .utf8)
         if run { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path) }
     }
-    let inClaude = "Library/Application Support/Claude/claude-code"
-    file("\(inClaude)/2.1.99/claude.app/Contents/MacOS/claude", "", run: true)
-    file("\(inClaude)/2.1.326/abc123/claude.app/Contents/MacOS/claude", "", run: true)
-    file("ChatGPT.app/Contents/Resources/codex-cli/bin/codex", "", run: true)
-    check("the Claude app carries Claude Code: the newest one is taken", Brain.inside(.claude, app: box, home: box.path)?.hasSuffix("2.1.326/abc123/claude.app/Contents/MacOS/claude") == true, "")
-    check("the ChatGPT app carries Codex", Brain.inside(.chatgpt, app: box.appendingPathComponent("ChatGPT.app"), home: box.path)?.hasSuffix("codex-cli/bin/codex") == true && Brain.inside(.chatgpt, app: box.appendingPathComponent("Nothing.app"), home: box.path) == nil, "")
+    // Where the two AIs can live. Every case is a pretend Mac: a home folder and a disk with only what that person has.
+    var macs = 0
+    func mac(_ files: [(String, Double)], dirs: [String] = []) -> (home: String, root: String) {
+        macs += 1
+        let m = "mac\(macs)"
+        for (p, age) in files {
+            file("\(m)/\(p)", "", run: !p.hasSuffix(".txt"))
+            try? fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -age * 86400)], ofItemAtPath: box.appendingPathComponent("\(m)/\(p)").path)
+        }
+        for d in dirs { try? fm.createDirectory(at: box.appendingPathComponent("\(m)/\(d)"), withIntermediateDirectories: true) }
+        return (box.appendingPathComponent("\(m)/home").path, box.appendingPathComponent("\(m)/disk").path)
+    }
+    func first(_ b: Brain, _ files: [(String, Double)], dirs: [String] = []) -> String {
+        let m = mac(files, dirs: dirs)
+        guard let f = Brain.places(b, home: m.home, root: m.root).first else { return "nothing" }
+        return "\(f.from.rawValue) \(f.path.replacingOccurrences(of: m.home, with: "~").replacingOccurrences(of: m.root, with: ""))"
+    }
+    let data = "home/Library/Application Support/Claude", inApp = "claude.app/Contents/MacOS/claude"
+    check("a Mac with nothing: nothing is found", first(.claude, []) == "nothing" && first(.chatgpt, []) == "nothing", "")
+    check("Anthropic's own installer", first(.claude, [("home/.local/bin/claude", 1)]) == "terminal ~/.local/bin/claude", first(.claude, [("home/.local/bin/claude", 1)]))
+    check("Homebrew", first(.claude, [("disk/opt/homebrew/bin/claude", 1)]) == "terminal /opt/homebrew/bin/claude" && first(.chatgpt, [("disk/usr/local/bin/codex", 1)]) == "terminal /usr/local/bin/codex", "")
+    check("npm with nvm: the newest Node", first(.claude, [("home/.nvm/versions/node/v20.9.0/bin/claude", 1), ("home/.nvm/versions/node/v22.11.0/bin/claude", 9)]) == "terminal ~/.nvm/versions/node/v22.11.0/bin/claude", "")
+    check("npm with fnm, volta, bun, pnpm", ["home/.local/share/fnm/node-versions/v22.1.0/installation/bin/claude", "home/.volta/bin/claude", "home/.bun/bin/claude", "home/Library/pnpm/claude"]
+        .allSatisfy { first(.claude, [($0, 1)]).hasPrefix("terminal ~/") }, "")
+    check("the Claude app, the way it was until December 2026: the one written last", first(.claude, [("\(data)/claude-code/2.1.99/\(inApp)", 30), ("\(data)/claude-code/2.1.326/abc123/\(inApp)", 3)]) == "app ~/Library/Application Support/Claude/claude-code/2.1.326/abc123/\(inApp)", "")
+    check("the Claude app today: claude-code-fixed", first(.claude, [("\(data)/claude-code-fixed/a/\(inApp)", 2)]) == "app ~/Library/Application Support/Claude/claude-code-fixed/a/\(inApp)", first(.claude, [("\(data)/claude-code-fixed/a/\(inApp)", 2)]))
+    check("of its two places the newer one, and an old leftover never wins", first(.claude, [("\(data)/claude-code-fixed/a/\(inApp)", 9), ("\(data)/claude-code-fixed/b/\(inApp)", 1), ("\(data)/claude-code/2.1.200/x1/\(inApp)", 40)]).contains("claude-code-fixed/b/"), "")
+    check("a folder it may use tomorrow is found too", first(.claude, [("\(data)/claude-code-next/a/\(inApp)", 1)]).hasPrefix("app "), "")
+    check("Claude Code inside Cursor or VS Code", first(.claude, [("home/.cursor/extensions/anthropic.claude-code-2.1.300-darwin-arm64/resources/native-binary/claude", 1)]).hasPrefix("editor ~/.cursor/")
+          && first(.claude, [("home/.vscode/extensions/anthropic.claude-code-2.1.100/resources/native-binary/claude", 1), ("home/.vscode/extensions/anthropic.claude-code-2.1.300/resources/native-binary/claude", 1)]).contains("2.1.300"), "")
+    check("the Terminal one first, then the app, then the editor", first(.claude, [("home/.cursor/extensions/anthropic.claude-code-2.1.300/resources/native-binary/claude", 1), ("\(data)/claude-code-fixed/a/\(inApp)", 1), ("home/.local/bin/claude", 50)]) == "terminal ~/.local/bin/claude"
+          && first(.claude, [("home/.cursor/extensions/anthropic.claude-code-2.1.300/resources/native-binary/claude", 1), ("\(data)/claude-code-fixed/a/\(inApp)", 1)]).hasPrefix("app "), "")
+    check("a folder or a note with that name is no program", first(.claude, [("home/.local/bin/claude.txt", 1)], dirs: ["home/.local/bin/claude", "disk/opt/homebrew/bin/claude"]) == "nothing", "")
+    check("OpenAI's installer, the ChatGPT app, the Codex app, the editor", first(.chatgpt, [("home/.local/bin/codex", 1)]) == "terminal ~/.local/bin/codex"
+          && first(.chatgpt, [("disk/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex", 1)]) == "app /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+          && first(.chatgpt, [("home/Applications/Codex.app/Contents/Resources/app/bin/codex", 1)]).hasPrefix("app ~/Applications/Codex.app/")
+          && first(.chatgpt, [("home/.vscode/extensions/openai.chatgpt-26.5.1/bin/macos-aarch64/codex", 1)]).hasPrefix("editor "), "")
+    check("the line to paste names the whole path, and the makers' own installers", Link.line(.claude, program: "/a b/claude") == "\"/a b/claude\" auth login" && Link.line(.chatgpt, program: "/x/codex") == "\"/x/codex\" login"
+          && Link.install(.claude).contains("https://claude.ai/install.sh") && Link.install(.chatgpt).contains("https://chatgpt.com/codex/install.sh"), "")
+    check("ChatGPT: Sol when the account has it, else the newest Luna", ChatGPTChat.best(of: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"]) == "gpt-6.2-sol" && ChatGPTChat.best(of: ["gpt-5.6-luna", "gpt-6-luna"]) == "gpt-6-luna"
+          && ChatGPTChat.best(of: ["gpt-6.1-sol", "gpt-6-sol"]) == "gpt-6.1-sol" && ChatGPTChat.best(of: ["other"]) == "other" && ChatGPTChat.best(of: []) == nil, "")
+    check("a no is about the plan only when its words are", Guide.kind("Your plan does not include Claude Code") == .plan && Guide.kind("Claude did not answer") == .quiet && Guide.kind("You've hit your usage limit") == .limit && Guide.kind("something odd") == .other, "")
+    check("its own words decide: signed out, or another no", FirstRun.said("Not logged in · Please run /login") == .signedOut && FirstRun.said("Your plan does not include Claude Code") == .refused("Your plan does not include Claude Code"), "")
     file("gpt/conversations-000.json", #"[{"title":"a","mapping":{"1":{"message":{"author":{"role":"user"},"create_time":1790000000.5,"content":{"content_type":"text","parts":["ask {Northwind} about \"the brief\""]}}},"2":{"message":{"author":{"role":"assistant"},"create_time":1790000001,"content":{"content_type":"text","parts":["never this"]}}},"3":{"message":null}}}]"#)
     file("gpt/conversations-001.json", #"[{"title":"b","mapping":{"9":{"message":{"author":{"role":"user"},"create_time":1790000009,"content":{"content_type":"multimodal_text","parts":[{"asset_pointer":"x"},"and the picture of Pilot 7"]}}}}}]"#)
     file("gpt/user.json", #"{"email":"never@this.example"}"#)

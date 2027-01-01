@@ -23,7 +23,10 @@ sequenceDiagram
 | `app/Listen.swift` | The microphone, and where the pauses are |
 | `ear/ear.py`, `ear/voice.py` | Hears with Cohere Transcribe 2 (MLX). In a loud place VoxLock keeps only your voice |
 | `app/Where.swift` | Who will read it: an AI, a chat, an email, a document |
-| `app/Chat.swift` | Talks to Claude Code (`claude -p`) and to Codex (`codex app-server`). The maker's own programs, signed in by you |
+| `app/Chat.swift` | Finds Claude Code and Codex wherever they are, and talks to them (`claude -p`, `codex app-server`). The makers' own programs, signed in by you |
+| `app/Link.swift` | One press: the maker's own installer when the program is missing, then the maker's own sign-in in your browser |
+| `app/Access.swift` | The Accessibility permission: asks, opens the right page when the Mac does not ask any more, starts over |
+| `app/Report.swift` | What Sayit sees on this Mac, for somebody who is stuck (`Sayit --doctor`) |
 | `app/Sayit.swift` | The heart: from the key to the text. Long talks are written in parts while you still speak |
 | `app/Land.swift` | Pastes, and checks that it really arrived. Then gives back what you had copied |
 | `rules/` | How it writes. Plain text, easy to change. `rules/talk` has one file for each dialect |
@@ -41,6 +44,7 @@ sequenceDiagram
 ## Run it
 ```bash
 SAYIT_OFFLINE=1 tests/check.sh   # every check that needs no AI
+tests/link.sh                    # the sandbox for linking: many pretend Macs, what Sayit finds on each
 tests/check.sh                   # all of them, uses your Claude a little
 ./build.sh                       # into ~/Applications, your words and history stay
 ./build.sh new                   # "Sayit New" beside it: the first run from the very beginning, in its own folder

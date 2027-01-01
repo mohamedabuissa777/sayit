@@ -701,7 +701,10 @@ struct SettingsPage: View {
                     KeysCard(store: store)
                     VStack(spacing: 0) {
                         row("Who writes", store.brainNote.isEmpty ? "Your own account. Only the words go there, your voice stays on this Mac" : store.brainNote) {
-                            Pick(value: $store.brain, options: Brain.allCases.map { ($0, $0.name) }).frame(width: 190)
+                            HStack(spacing: 12) {
+                                if !store.brainNote.isEmpty { Linking(store: store) }
+                                Pick(value: $store.brain, options: Brain.allCases.map { ($0, $0.name) }).frame(width: 190)
+                            }
                         }
                         Line()
                         if store.brain == .claude {
@@ -734,7 +737,7 @@ struct SettingsPage: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Micro("About you")
                         Field("Your name", $store.name).frame(width: 260)
-                        Text("It reads this before it writes, so it knows your work.").font(.inter(12)).foregroundStyle(look.muted)
+                        Text("It reads this before it writes, so it knows your work. Leave it empty and Sayit writes it after a dozen talks, from what you said.").font(.inter(12)).foregroundStyle(look.muted)
                         Page(text: $store.about, arabic: false).frame(height: 104)
                             .onChange(of: store.about) { _, _ in store.saveAbout() }
                     }
@@ -745,6 +748,24 @@ struct SettingsPage: View {
                 .padding(.horizontal, 24).padding(.bottom, 24)
             }
             .scrollIndicators(.hidden)
+        }
+    }
+
+    /// One press links the AI: the maker's program comes when it is missing, and the browser opens for the sign-in.
+    private struct Linking: View {
+        @ObservedObject var store: Store
+        @ObservedObject private var link = Link.shared
+        var body: some View {
+            switch link.at(store.brain) {
+            case .getting, .signing: HStack(spacing: 8) { ProgressView().controlSize(.small); Text(link.at(store.brain) == .getting ? "Getting it…" : "Your browser is open").font(.inter(12)) }
+            default:
+                Button(store.brainNote.contains("signed") ? "Sign in" : "Link \(store.brain.name)") {
+                    let b = store.brain
+                    link.done = { _ in FirstRun.askAgain(b); store.brain = b }
+                    link.start(b)
+                }
+                .buttonStyle(Pressable(kind: .main))
+            }
         }
     }
 

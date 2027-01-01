@@ -14,5 +14,8 @@ body:
     attributes: { label: Version of Sayit and of macOS, placeholder: "4.0, macOS 26.2, M1" }
     validations: { required: true }
   - type: textarea
+    id: report
+    attributes: { label: The report of Sayit, description: "Click Sayit in the menu bar, choose Copy a report for help, and paste it here. It holds which programs and permissions Sayit sees, nothing you said", render: text }
+  - type: textarea
     id: log
     attributes: { label: The last lines of the log, description: "In Terminal: tail -20 ~/Library/Application\\ Support/Sayit/log.txt. It holds times and errors, not what you said. Read it before you paste it", render: text }

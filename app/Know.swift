@@ -380,6 +380,27 @@ enum Know {
     static func askAbout(_ s: [String], _ name: String) -> String {
         "\(guardLine)\nTheir name on this Mac: \(name.isEmpty ? "(not known)" : name)\n=====\n\(s.map { "- \($0)" }.joined(separator: "\n"))\n====="
     }
+    /// Nothing is known about them yet: the note is empty, or still holds the line that asks them to write it.
+    static func blank(_ about: String) -> Bool {
+        let a = about.trimmingCharacters(in: .whitespacesAndNewlines)
+        return a.isEmpty || a.hasPrefix("Write here who you are")
+    }
+
+    /// The note about them, written from what they dictated. For somebody who skipped the learning in the setup, or had nothing to learn from.
+    /// It is asked once a dozen talks are there, and only while the note is empty: what they wrote themselves is never replaced.
+    static func aboutFromTalks(_ talks: [Line], name: String, brain: Brain) -> Person? {
+        let lines = sample(talks.sorted { $0.at < $1.at }.compactMap { l in clean(l.text).map { Line(at: l.at, text: $0) } }, 60)
+        guard lines.count >= 8 else { return nil }
+        let quiet = place("quiet")
+        try? FileManager.default.createDirectory(at: quiet, withIntermediateDirectories: true)
+        let rule = aboutRule.replacingOccurrences(of: "You see messages they typed to their AI.", with: "You see things they dictated, in Arabic with English words in it, as a speech model heard them.")
+        guard let c: Chat = brain == .claude ? try? ClaudeChat(model: Writer.sonnet, system: rule, effort: "low", cwd: quiet) : try? ChatGPTChat(model: Writer.sol, system: rule, effort: "low", cwd: quiet) else { return nil }
+        defer { c.stop() }
+        guard let said = try? c.ask(askAbout(lines, name)) else { return nil }
+        let p = person(said)
+        return p.about.isEmpty ? nil : p
+    }
+
     static let aboutRule = """
         You write the short note a dictation app reads before it writes for a person, so it understands what they mean. You see messages they typed to their AI.
 

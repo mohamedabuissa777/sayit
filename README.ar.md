@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/mohamedabuissa777/sayit/main/instal
 <ul>
   <li>ماك بمعالج Apple (من M1 وطالع)، وعليه macOS 15 أو أحدث</li>
   <li>4 جيجا فاضيين</li>
-  <li>Claude Code أو Codex (بتاع ChatGPT)، وعامل login بحسابك انت</li>
+  <li>حسابك انت على Claude (اشتراك مدفوع: Pro أو أعلى) أو على ChatGPT. الربط بدوسة واحدة: قولها بتفتحلك المتصفح وتعمل login عند الشركة نفسها، وهي مش بتشوف الباسورد خالص</li>
 </ul>
 
 <p><b>النسخ الجديدة:</b> قولها بتقولك لما تنزل نسخة جديدة، وبدوسة واحدة بتتحدّث. كلامك وكلماتك بيفضلوا زي ما هم.</p>

@@ -5,89 +5,34 @@ import UniformTypeIdentifiers
 
 private let cream = Color(red: 1, green: 0.955, blue: 0.885), warm = Color(red: 1, green: 0.80, blue: 0.56), plum = Color(red: 0.13, green: 0.07, blue: 0.12)
 
-/// The Mac's own window, drawn before it comes, with the hand where theirs has to go. Nobody has to guess.
+/// What to switch on in System Settings, in Sayit's own look: its icon, its name, and a switch that goes on.
+/// It is no picture of a window of the Mac. Those looked real, people pressed them, and nothing happened. This one is a button: pressing it opens the real list.
 struct MacAsk: View {
-    let access: Bool
+    let go: () -> Void
     @Environment(\.still) private var still
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Sayit" }
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { c in
-            let long = access ? 6.4 : 3.6, t = still.map { _ in access ? 5.2 : 2.3 } ?? c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: long)
-            VStack(spacing: 10) {
-                ZStack {
-                    if access && t > 2.9 { list(t - 2.9).transition(.opacity) } else { ask(t).transition(.opacity) }
-                }
-                .frame(width: 340, height: 134)
-                .animation(.easeInOut(duration: 0.35), value: access && t > 2.9)
-                Text("What your Mac will show you").font(.our(.sans, 11.5)).foregroundStyle(cream.opacity(0.5))
-            }
-        }
-        .allowsHitTesting(false).accessibilityHidden(true)
-    }
-    /// Our own icon, at its full size, so it is drawn sharp.
     private static let icon: NSImage = asset("Sayit.icns").flatMap { NSImage(contentsOf: $0) } ?? NSApp?.applicationIconImage ?? NSImage()
-    private func ease(_ x: Double) -> Double { let q = min(1, max(0, x)); return q * q * (3 - 2 * q) }
-    private func sheet<V: View>(@ViewBuilder _ v: () -> V) -> some View {
-        v().frame(width: 340, height: 134).background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(white: 0.155))).overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.white.opacity(0.14), lineWidth: 1)).shadow(color: .black.opacity(0.45), radius: 18, y: 9)
-    }
-    private func hand(_ from: CGPoint, _ to: CGPoint, _ x: Double, press: Double) -> some View {
-        let e = ease(x), down = press > 0 && press < 0.25
-        return ZStack {
-            if press > 0 && press < 0.7 { Circle().stroke(warm.opacity(0.9 * (1 - press / 0.7)), lineWidth: 1.6).frame(width: 14 + 44 * press, height: 14 + 44 * press) }
-            Image(systemName: "cursorarrow").font(.system(size: 19, weight: .medium)).foregroundStyle(.white).shadow(color: .black.opacity(0.6), radius: 3, y: 1.5).offset(x: 6, y: 8).scaleEffect(down ? 0.86 : 1)
-        }
-        .position(x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e)
-    }
-    private func ask(_ t: Double) -> some View {
-        sheet {
-            VStack(alignment: .leading, spacing: 9) {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(nsImage: Self.icon).resizable().interpolation(.high).frame(width: 40, height: 40)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(access ? "“\(name)” would like to control this computer using accessibility features." : "“\(name)” would like to access the microphone.").font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white)
-                        Text(access ? "Grant access in Privacy & Security settings." : "Sayit listens only after you press your talk keys.").font(.system(size: 10.5)).foregroundStyle(.white.opacity(0.7))
+    var body: some View {
+        Button(action: go) {
+            TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { c in
+                let on = still != nil || c.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.8) > 1.3
+                VStack(alignment: .leading, spacing: 9) {
+                    Text("In the list, find this and switch it on").font(.our(.sansMedium, 12)).foregroundStyle(cream.opacity(0.72))
+                    HStack(spacing: 10) {
+                        Image(nsImage: Self.icon).resizable().interpolation(.high).frame(width: 26, height: 26)
+                        Text(name).font(.our(.sansBold, 14)).foregroundStyle(cream)
+                        Spacer()
+                        Capsule().fill(on ? warm : cream.opacity(0.16)).frame(width: 36, height: 21)
+                            .overlay(alignment: on ? .trailing : .leading) { Circle().fill(on ? plum : cream.opacity(0.8)).padding(2.5) }
+                            .animation(.spring(duration: 0.35, bounce: 0.25), value: on)
                     }
-                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 12).frame(height: 46).background(cream.opacity(0.07), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
-                Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    button(access ? "Deny" : "Don’t Allow", false, false)
-                    button(access ? "Open System Settings" : "Allow", true, t > 1.75 && t < 2.0)
-                }
+                .padding(14).frame(width: 340).background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(red: 0.11, green: 0.09, blue: 0.14).opacity(0.86)))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(cream.opacity(0.14)))
             }
-            .padding(14)
         }
-        .overlay { hand(CGPoint(x: 130, y: 122), CGPoint(x: access ? 314 : 288, y: 109), (t - 0.5) / 1.0, press: t - 1.75) }
-    }
-    private func button(_ s: String, _ main: Bool, _ down: Bool) -> some View {
-        Text(s).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 28)
-            .background(Capsule(style: .circular).fill(main ? Color(red: 0.04, green: 0.48, blue: 1).opacity(down ? 0.7 : 1) : .white.opacity(0.13)))
-    }
-    private func list(_ t: Double) -> some View {
-        sheet {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Accessibility").font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white)
-                Text("Allow the applications below to control your computer.").font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
-                VStack(spacing: 0) {
-                    row(nil, false)
-                    Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 38)
-                    row(name, t > 1.45)
-                }
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(.white.opacity(0.07)))
-            }
-            .padding(14)
-        }
-        .overlay { hand(CGPoint(x: 180, y: 126), CGPoint(x: 299, y: 105), (t - 0.35) / 0.9, press: t - 1.4) }
-    }
-    private func row(_ s: String?, _ on: Bool) -> some View {
-        HStack(spacing: 9) {
-            if let s { Image(nsImage: Self.icon).resizable().interpolation(.high).frame(width: 22, height: 22); Text(s).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white) }
-            else { RoundedRectangle(cornerRadius: 5).fill(.white.opacity(0.14)).frame(width: 21, height: 21); Capsule().fill(.white.opacity(0.14)).frame(width: 74, height: 7) }
-            Spacer()
-            Capsule(style: .circular).fill(on ? Color(red: 0.2, green: 0.78, blue: 0.35) : .white.opacity(0.18)).frame(width: 30, height: 18)
-                .overlay(alignment: on ? .trailing : .leading) { Circle().fill(.white).padding(2) }.animation(.spring(duration: 0.3, bounce: 0.2), value: on)
-        }
-        .padding(.horizontal, 10).frame(height: 31)
+        .buttonStyle(.plain).help("Opens the list in System Settings")
     }
 }
 

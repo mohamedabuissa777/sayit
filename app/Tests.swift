@@ -98,7 +98,7 @@ func shoot(_ to: String, _ look: String) {
 
 /// The app icon, drawn from the same colors.
 func icon(_ to: String) {
-    let l = Look.all[0]
+    let l = Look.named("shorelight")
     let v = ZStack {
         RoundedRectangle(cornerRadius: 185, style: .continuous)
             .fill(LinearGradient(colors: [l.raised, l.ink], startPoint: .top, endPoint: .bottom))
@@ -204,7 +204,7 @@ func tryOut() {
 
     // Who writes
     check("the model says whose program it is", Brain.of(model: Writer.sol) == .chatgpt && Brain.of(model: Writer.sonnet) == .claude && Brain.of(model: Writer.opus) == .claude)
-    check("no key or other account slips in", Brain.surroundings.keys.allSatisfy { k in !["CLAUDE", "ANTHROPIC", "OPENAI", "CODEX"].contains { k.hasPrefix($0) } } && Brain.surroundings["PATH"] != nil)
+    check("what a Claude Code around us left behind does not slip in, and its own folder leads the PATH", Brain.surroundings().keys.allSatisfy { k in !k.hasPrefix("CLAUDECODE") && k != "CLAUDE_CODE_ENTRYPOINT" && k != "CLAUDE_CODE_SESSION_ID" } && Brain.surroundings(for: "/a/b/claude")["PATH"]?.hasPrefix("/a/b:") == true)
 
     check("they are told why", Brain.chatgpt.sorry("ChatGPT: You've hit your usage limit") == "ChatGPT is at its limit for now. Your Arabic is copied" && Brain.claude.sorry("Please run /login") == "Claude is signed out. Your Arabic is copied"
         && Brain.chatgpt.sorry("ChatGPT did not answer").hasPrefix("ChatGPT did not answer.") && Brain.claude.sorry("odd").hasPrefix("No English this time."))
@@ -424,6 +424,8 @@ func tryOut() {
         RunLoop.main.run(until: Date().addingTimeInterval(0.2))
     }
     check("the card's Fix a word button takes a click", pressed)
+    check("an empty note, or the line that asks for one, tells the writer nothing", Know.blank("") && Know.blank("  \n") && Know.blank("Write here who you are, in one or two lines: your name") && !Know.blank("Sara runs a design studio."))
+
     // New versions
     check("a newer version is a newer number", Version.newer("4.10", than: "4.9") && Version.newer("5.0", than: "4.10.2") && !Version.newer("4.1", than: "4.1") && !Version.newer("4.0.9", than: "4.1"))
     check("GitHub's address holds the version", Version.inside(URL(string: "https://github.com/a/b/releases/tag/v4.2")) == "4.2" && Version.inside(URL(string: "https://github.com/a/b/releases/tag/4.2.1")) == "4.2.1")

@@ -172,7 +172,15 @@ final class Writer {
     private let chat: Chat
     let mode: Mode
 
-    static let opus = "claude-opus-5-6", sonnet = "claude-sonnet-5-6", sol = "gpt-6.2-sol"
+    static let opus = "claude-opus-5-6", sonnet = "claude-sonnet-5-6"
+    /// The ChatGPT model: Sol, or what this person's account has in its place.
+    static var sol: String { UserDefaults.standard.string(forKey: "chatgptModel") ?? "gpt-6.2-sol" }
+    /// Asks Codex once which models the account may use.
+    static func pickChatGPT() {
+        guard UserDefaults.standard.string(forKey: "chatgptModel") == nil, let m = ChatGPTChat.best(of: ChatGPTChat.models()) else { return }
+        UserDefaults.standard.set(m, forKey: "chatgptModel")
+        log("ChatGPT writes with \(m)")
+    }
     /// Only for Opus, which took up to 9 s over one short sentence. It made Sonnet understand half as well: a misheard sentence
     /// it got right 12 times of 12 was right 6 times with this line, and it was not faster.
     private static let hurry = "Answer straight away, without thinking it over first. He is waiting."
@@ -192,7 +200,7 @@ final class Writer {
         let system = """
             \(Know.rules(mode))
             About the speaker:
-            \(text("rules/about.txt"))
+            \(Know.blank(text("rules/about.txt")) ? "(nothing is known yet)" : text("rules/about.txt"))
             My words (right word | heard as | what it is):
             \(Words.forWriter())
             Corrections:
@@ -478,11 +486,13 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         item.menu = m
         editMenu()
         unpack()
+        Fresh.shared.start()  // also for somebody who is stuck in the setup: the fix has to reach them
         // Only the copy for trying: gets a newer one at once, without asking for any permission.
         if FirstRun.isTestCopy, UserDefaults.standard.bool(forKey: "tryUpdate") {
             return Fresh.shared.look { if case .new = Fresh.shared.state { Fresh.shared.get() } else { log("update: \(Fresh.shared.line)") } }
         }
         if FirstRun.needed {
+            if UserDefaults.standard.bool(forKey: "firstDone") || !store.records.isEmpty { log("the setup once more: it was set up before \(FirstRun.renewed)") }
             meet()
             return waitForKeys()
         }
@@ -492,14 +502,38 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     }
 
     /// Key watching only works after "Accessibility" is allowed, so wait for it instead of asking for a restart.
+    private var ears: [Any] = []
+    private func listenForKeys() {
+        ears.forEach(NSEvent.removeMonitor)
+        ears = [NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { self.key($0) },
+                NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { self.key($0); return $0 }].compactMap { $0 }
+    }
+    /// macOS can take the permission away again: after an update of macOS, or when somebody switches it off. Then no key reaches Sayit and nothing says so.
+    /// So it looks every few seconds, says it once, and listens again by itself when the permission is back.
+    private var hadAccess = true
+    private func watchAccess() {
+        let t = Timer(timeInterval: 4, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let on = Access.on
+            guard on != self.hadAccess else { return }
+            self.hadAccess = on
+            log(on ? "accessibility is back" : "accessibility was taken away")
+            self.item.button?.image = NSImage(systemSymbolName: on ? "waveform" : "exclamationmark.triangle", accessibilityDescription: "Sayit")
+            if on { self.listenForKeys(); _ = self.takeKeys(); self.pill.show("Sayit hears your key again", .good, for: 3) }
+            else if self.live == nil { self.pill.show("Sayit lost its Accessibility permission. Open its menu to give it back", .bad, for: 8) }
+        }
+        t.tolerance = 1
+        RunLoop.main.add(t, forMode: .common)
+    }
+
     func waitForKeys() {
         guard AXIsProcessTrusted() else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.waitForKeys() }
             return
         }
         log("keys ready")
-        NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { self.key($0) }
-        NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { self.key($0); return $0 }
+        listenForKeys()
+        watchAccess()
         if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { mic.ready() }
         store.hear = { [ear] in try ear.hear($0, length: $1) }
         if store.first == nil { ear.warm() }
@@ -512,7 +546,6 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             guard let self, self.live == nil, self.store.first == nil else { return }
             self.pill.show("Sayit \(v) is there. Update from the menu", .good, for: 5)
         }
-        Fresh.shared.start()
     }
 
     // MARK: the first run
@@ -1123,6 +1156,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         }
         if !AXIsProcessTrusted() {
             add("Allow Sayit in Accessibility…", #selector(openAccess))
+            if askedAccess { add("It is on and Sayit still does not react…", #selector(accessOver)) }
             m.addItem(.separator())
         }
         let fresh = Fresh.shared
@@ -1146,6 +1180,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         case .quiet, .newest, .failed: add("Look for a new version", #selector(lookForNew))
         default: break
         }
+        add("Copy a report for help", #selector(copyReport))
         add("Quit Sayit", #selector(quit))
     }
     @objc func update() {
@@ -1164,8 +1199,18 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         }
     }
 
-    @objc func openAccess() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    private var askedAccess = false
+    @objc func openAccess() { Access.ask { [weak self] _ in self?.askedAccess = true } }
+    @objc func accessOver() { Access.startOver() }
+    @objc func copyReport() {
+        pill.show("Looking at this Mac…", .wait, for: 20)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let r = Report.make(ask: true)
+            DispatchQueue.main.async {
+                NSPasteboard.general.clearContents(); NSPasteboard.general.setString(r, forType: .string)
+                self?.pill.show("Copied. Paste it in a message to us", .good, for: 5)
+            }
+        }
     }
     @objc func fixLast() {
         guard let r = store.records.first(where: { $0.over == nil }) else { return openWindow(.home, nil) }
@@ -1173,7 +1218,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         store.box = .fix(r.id)
     }
     @objc func hideAll() { store.hiding.toggle() }
-    func applicationWillTerminate(_ n: Notification) { hush.end(); hush.settle(); log("closed") }
+    func applicationWillTerminate(_ n: Notification) { hush.end(); hush.settle(); Link.shared.stopAll(); log("closed") }
 
     @objc func quit() {
         log("quit from the menu")

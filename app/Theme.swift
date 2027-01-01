@@ -15,7 +15,9 @@ struct Look: Equatable, Identifiable {
         signal = c[5]; amber = c[6]; red = c[7]; cyan = c[8]
     }
 
+    /// The first one is our own: the morning over the lake that the setup ends with. It is drawn by the program, there is no picture file.
     static let all = [
+        Look("sunrise", "Sunrise", [0x1A1019, 0x261824, 0x33222F, 0xFFF4E2, 0xC9AEB2, 0xFFCC8F, 0xF2A65A, 0xF0645A, 0x8FC7D9]),
         Look("shorelight", "Shorelight", [0x081A1C, 0x0D2426, 0x143033, 0xF2EBD6, 0x94B2AB, 0xFAC24C, 0xEB8C4C, 0xF26954, 0x61CCD1]),
         Look("highfell", "Highfell", light: true, [0xEDE8D6, 0xF7F2E3, 0xFFFAED, 0x24291C, 0x5C614F, 0x216B33, 0x8C590D, 0xAD291F, 0x0D616B]),
         Look("nightspire", "Nightspire", [0x0E0D0B, 0x171513, 0x211E1B, 0xF0E6D4, 0xA3998A, 0xFCBD3D, 0xED9442, 0xF05C47, 0x70C7BD]),
@@ -27,9 +29,12 @@ struct Look: Equatable, Identifiable {
     var picture: NSImage? { Look.picture(id) }
 
     private static var cache: [String: NSImage] = [:]
+    private static func drawn(_ w: Int, _ h: Int) -> NSImage? {
+        Sky.shared.still(Keepsake.morning, time: 20, w, h).map { NSImage(cgImage: $0, size: NSSize(width: w, height: h)) }
+    }
     static func picture(_ id: String) -> NSImage? {
         if let i = cache[id] { return i }
-        let i = asset("themes/\(id).heic").flatMap { small($0, 2200) }
+        let i = id == "sunrise" ? drawn(1100, 688) : asset("themes/\(id).heic").flatMap { small($0, 2200) }
         cache = [id: i].compactMapValues { $0 }  // only the look in use stays in memory
         return i
     }
@@ -37,7 +42,7 @@ struct Look: Equatable, Identifiable {
     /// The little pictures in Settings.
     static func thumb(_ id: String) -> NSImage? {
         if let i = thumbs[id] { return i }
-        let i = asset("themes/\(id).heic").flatMap { small($0, 640) }
+        let i = id == "sunrise" ? drawn(320, 200) : asset("themes/\(id).heic").flatMap { small($0, 640) }
         thumbs[id] = i
         return i
     }
@@ -56,7 +61,7 @@ func asset(_ path: String) -> URL? {
     return roots.compactMap { $0?.appendingPathComponent(path) }.first { FileManager.default.fileExists(atPath: $0.path) }
 }
 
-private struct LookKey: EnvironmentKey { static let defaultValue = Look.all[0] }
+private struct LookKey: EnvironmentKey { static let defaultValue = Look.named("shorelight") }
 extension EnvironmentValues {
     var look: Look { get { self[LookKey.self] } set { self[LookKey.self] = newValue } }
 }

@@ -13,12 +13,16 @@ enum Brain: String, CaseIterable {
     case claude, chatgpt
     var name: String { self == .claude ? "Claude" : "ChatGPT" }
 
-    /// Where its program may be, by the way it was installed.
-    var program: String? {
-        let h = NSHomeDirectory(), n = self == .claude ? "claude" : "codex"
-        return (["\(h)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "\(h)/.npm-global/bin", "\(h)/.bun/bin", "\(h)/.volta/bin"].map { "\($0)/\(n)" } + (self == .claude ? ["\(h)/.claude/local/claude"] : []))
-            .first { FileManager.default.isExecutableFile(atPath: $0) } ?? Self.inside(self)
-    }
+    /// The maker's own program that Sayit talks to, and who makes it.
+    var tool: String { self == .claude ? "Claude Code" : "Codex" }
+    var maker: String { self == .claude ? "Anthropic" : "OpenAI" }
+
+    /// How the program came to this Mac: installed for the Terminal, inside the maker's desktop app, inside an editor, or only their shell knows.
+    enum From: String { case terminal, app, editor, shell }
+    struct Found: Equatable { let path: String, from: From }
+
+    var program: String? { Self.found(self)?.path }
+    var inApp: Bool { Self.found(self)?.from == .app }
 
     /// The desktop app of the same maker, when the person has it.
     var app: URL? {
@@ -27,38 +31,153 @@ enum Brain: String, CaseIterable {
         }
         return nil
     }
-    /// Both desktop apps carry the same program inside. Then nobody has to install anything.
-    static func inside(_ b: Brain, app: URL? = nil, home: String = NSHomeDirectory()) -> String? {
-        guard let app = app ?? b.app else { return nil }
-        let fm = FileManager.default
-        if b == .chatgpt { return ["codex-cli/bin/codex", "codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex"].map { "\(app.path)/Contents/Resources/\($0)" }.first { fm.isExecutableFile(atPath: $0) } }
-        // Claude keeps it beside its data, one folder for each version, the newest one counts.
-        let root = "\(home)/Library/Application Support/Claude/claude-code", end = "claude.app/Contents/MacOS/claude"
-        let versions = ((try? fm.contentsOfDirectory(atPath: root)) ?? []).filter { $0.first?.isNumber == true }.sorted { $0.compare($1, options: .numeric) == .orderedDescending }
-        for v in versions {
-            if fm.isExecutableFile(atPath: "\(root)/\(v)/\(end)") { return "\(root)/\(v)/\(end)" }
-            for d in (try? fm.contentsOfDirectory(atPath: "\(root)/\(v)")) ?? [] where fm.isExecutableFile(atPath: "\(root)/\(v)/\(d)/\(end)") { return "\(root)/\(v)/\(d)/\(end)" }
+
+    // MARK: finding it
+
+    private static var known: [Brain: (found: Found?, at: Date)] = [:], asked: [Brain: Date] = [:]
+    private static let gate = NSLock()
+    /// Found once, it is remembered while it is still there. "Not here" is looked up again every time in the files. Their shell is asked once in a run: it runs their whole profile, and that is not ours to repeat.
+    static func found(_ b: Brain) -> Found? {
+        gate.lock(); let k = known[b], last = asked[b]; gate.unlock()
+        if let f = k?.found, runs(f.path) { return f }
+        var f = places(b).first { works($0.path) }
+        if f == nil, last == nil {
+            gate.lock(); asked[b] = Date(); gate.unlock()
+            f = shell(b)
+        }
+        gate.lock(); known[b] = (f, Date()); gate.unlock()
+        if f != k?.found, let f { log("\(b.tool) found: \(f.from.rawValue), \(f.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") }
+        return f
+    }
+    /// After an install, so nothing old is believed.
+    static func forget() { gate.lock(); known = [:]; asked = [:]; gate.unlock() }
+
+    private static func runs(_ p: String) -> Bool {
+        var dir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: p, isDirectory: &dir) && !dir.boolValue && FileManager.default.isExecutableFile(atPath: p)
+    }
+    private static func kids(_ d: String) -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: d)) ?? []).sorted { $0.compare($1, options: .numeric) == .orderedDescending }.map { "\(d)/\($0)" }
+    }
+    private static func changed(_ p: String) -> Date { ((try? FileManager.default.attributesOfItem(atPath: p))?[.modificationDate] as? Date) ?? .distantPast }
+    /// A program by its name under a folder, a few levels deep at most.
+    private static func under(_ d: String, _ name: String, deep: Int, seen: inout Int) -> [String] {
+        guard deep > 0, seen < 4000 else { return [] }
+        var hits: [String] = []
+        for k in kids(d) {
+            seen += 1
+            var dir: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: k, isDirectory: &dir) else { continue }
+            if dir.boolValue { if !k.hasSuffix(".asar.unpacked/node_modules") && !k.hasSuffix("/node_modules") { hits += under(k, name, deep: deep - 1, seen: &seen) } }
+            else if (k as NSString).lastPathComponent == name, runs(k) { hits.append(k) }
+        }
+        return hits
+    }
+
+    /// Every place where it can be, the best first. Only looks at files: `root` and `home` let the checks give it a pretend Mac.
+    static func places(_ b: Brain, home h: String = NSHomeDirectory(), root: String = "") -> [Found] {
+        let n = b == .claude ? "claude" : "codex"
+        // 1. Installed for the Terminal: the maker's installer, Homebrew, npm with any of the usual Node managers.
+        var bins = ["\(h)/.local/bin", "\(root)/opt/homebrew/bin", "\(root)/usr/local/bin", "\(h)/.npm-global/bin", "\(h)/.bun/bin", "\(h)/.volta/bin", "\(h)/Library/pnpm", "\(h)/.local/share/pnpm",
+                    "\(h)/.yarn/bin", "\(h)/.asdf/shims", "\(h)/.local/share/mise/shims", "\(h)/.nodenv/shims", "\(h)/n/bin"]
+        bins += kids("\(h)/.nvm/versions/node").map { "\($0)/bin" }
+        bins += ["\(h)/.local/share/fnm/node-versions", "\(h)/Library/Application Support/fnm/node-versions", "\(h)/.fnm/node-versions"].flatMap(kids).map { "\($0)/installation/bin" }
+        var all = (bins.map { "\($0)/\(n)" } + (b == .claude ? ["\(h)/.claude/local/claude"] : [])).filter(runs).map { Found(path: $0, from: .terminal) }
+
+        // 2. The maker's desktop app carries its own copy.
+        var inApps: [String] = []
+        if b == .claude {
+            // Beside the app's data. Until December 2026 in claude-code/<version>[/<id>], since then in claude-code-fixed/<a or b>. The one written last is the one the app uses.
+            let end = "claude.app/Contents/MacOS/claude"
+            for d in kids("\(h)/Library/Application Support/Claude") where (d as NSString).lastPathComponent.hasPrefix("claude-code") {
+                for a in kids(d) { inApps.append("\(a)/\(end)"); for x in kids(a) { inApps.append("\(x)/\(end)") } }
+            }
+            inApps = inApps.filter(runs).sorted { changed($0) > changed($1) }
+        } else {
+            for d in ["\(root)/Applications", "\(h)/Applications"] {
+                for a in ["ChatGPT", "Codex"] {
+                    let r = "\(d)/\(a).app/Contents/Resources"
+                    var seen = 0
+                    inApps += ["codex-cli/bin/codex", "codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex", "bin/codex"].map { "\(r)/\($0)" }.filter(runs) + under(r, "codex", deep: 4, seen: &seen)
+                }
+            }
+        }
+        all += inApps.map { Found(path: $0, from: .app) }
+
+        // 3. An editor's add-on brings one too.
+        let mine = b == .claude ? "anthropic.claude-code" : "openai.chatgpt"
+        for e in [".vscode", ".vscode-insiders", ".cursor", ".windsurf", ".antigravity", ".vscode-oss", ".kiro", ".trae"] {
+            for x in kids("\(h)/\(e)/extensions") where (x as NSString).lastPathComponent.lowercased().hasPrefix(mine) {
+                var seen = 0
+                let hits = b == .claude ? ["\(x)/resources/native-binary/claude"].filter(runs) : under(x, "codex", deep: 4, seen: &seen).sorted { $0.contains("arm64") || $0.contains("aarch64") ? !($1.contains("arm64") || $1.contains("aarch64")) : false }
+                all += hits.map { Found(path: $0, from: .editor) }
+            }
+        }
+        var once = Set<String>()
+        return all.filter { once.insert($0.path).inserted }
+    }
+
+    private static var proven: [String: Date] = [:]
+    /// It is really a program that starts. A leftover link or a half download is passed over.
+    static func works(_ p: String) -> Bool {
+        let stamp = changed(p)
+        gate.lock(); let ok = proven[p] == stamp; gate.unlock()
+        if ok { return true }
+        guard let r = run(p, ["--version"], within: 8), r.code == 0 else { return false }
+        gate.lock(); proven[p] = stamp; gate.unlock()
+        return true
+    }
+
+    /// The last place to ask: their own shell. Node managers like nvm put a program on the PATH only there.
+    static func shell(_ b: Brain) -> Found? {
+        let mine = getpwuid(getuid()).flatMap { $0.pointee.pw_shell }.map { String(cString: $0) } ?? "/bin/zsh"
+        let h = NSHomeDirectory()
+        // Their own shell first. Then zsh and bash, because the line that sets the PATH may stand in the file of another shell than the one they use today.
+        var tried = Set<String>()
+        for sh in [mine, "/bin/zsh", "/bin/bash"] where ["zsh", "bash", "fish"].contains((sh as NSString).lastPathComponent) && tried.insert(sh).inserted {
+            guard let r = run(sh, ["-lic", "command -v \(b == .claude ? "claude" : "codex")"], within: 5, env: ["HOME": h, "USER": NSUserName(), "TERM": "dumb", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) else { continue }
+            if let p = r.said.split(separator: "\n").map(String.init).last(where: { $0.hasPrefix("/") && runs($0) }), works(p) { return Found(path: p, from: .shell) }
         }
         return nil
     }
-    var inApp: Bool { program.map { $0.contains(".app/") } ?? false }
+
+    /// Runs one of the makers' programs and waits for it, but not for ever.
+    static func run(_ program: String, _ args: [String], within seconds: Double, env: [String: String]? = nil) -> (code: Int32, said: String)? {
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: program)
+        p.arguments = args
+        p.environment = env ?? surroundings(for: program)
+        p.standardOutput = out
+        p.standardError = FileHandle.nullDevice
+        p.standardInput = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        var late = false
+        let stop = DispatchWorkItem { if p.isRunning { late = true; p.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + seconds, execute: stop)
+        let said = String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        p.waitUntilExit()
+        stop.cancel()
+        return late ? nil : (p.terminationStatus, said)
+    }
 
     /// Is the person signed in? nil: the program is not on this Mac. It asks the program itself and reads no file of it.
     var signedIn: Bool? {
         guard let program else { return nil }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: program)
-        p.arguments = self == .claude ? ["auth", "status"] : ["login", "status"]
-        p.environment = Self.surroundings
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        p.standardInput = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return nil }
-        let late = DispatchWorkItem { if p.isRunning { p.terminate() } }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 10, execute: late)
-        p.waitUntilExit()
-        late.cancel()
-        return p.terminationStatus == 0
+        guard let r = Self.run(program, self == .claude ? ["auth", "status"] : ["login", "status"], within: 12) else { log("\(tool) did not say if it is signed in"); return false }
+        return r.code == 0
+    }
+
+    /// One real word from it, the only proof that it can write for this person. nil: it answered. Otherwise its own words about why not.
+    func refuses() -> String? {
+        let quiet = place("quiet")
+        try? FileManager.default.createDirectory(at: quiet, withIntermediateDirectories: true)
+        do {
+            if self == .chatgpt { Writer.pickChatGPT() }
+            let c: Chat = self == .claude ? try ClaudeChat(model: Writer.sonnet, system: "Answer with the one word: ok", effort: "low", cwd: quiet) : try ChatGPTChat(model: Writer.sol, system: "Answer with the one word: ok", effort: "low", cwd: quiet)
+            defer { c.stop() }
+            _ = try c.ask("ok?")
+            return nil
+        } catch { return error.localizedDescription }
     }
 
     /// What they are told when no English came.
@@ -75,9 +194,11 @@ enum Brain: String, CaseIterable {
 
     /// What the program may know of this Mac. Whoever signed in with a key or through a cloud keeps that. Only what a Claude Code or Codex around us left behind goes.
     private static let theirs = ["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CODEX_HOME", "CODEX_API_KEY"]
-    static var surroundings: [String: String] {
+    /// Its own folder comes first on the PATH: a program installed with npm needs the `node` that lies beside it.
+    static func surroundings(for program: String? = nil) -> [String: String] {
         var env = ProcessInfo.processInfo.environment.filter { e in theirs.contains(e.key) || !(e.key.hasPrefix("CLAUDE") || e.key.hasPrefix("CODEX")) }
-        env["PATH"] = "\(NSHomeDirectory())/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
+        let h = NSHomeDirectory()
+        env["PATH"] = ((program.map { [($0 as NSString).deletingLastPathComponent, (($0 as NSString).resolvingSymlinksInPath as NSString).deletingLastPathComponent] } ?? []) + ["\(h)/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]).joined(separator: ":")
         return env
     }
 }
@@ -93,7 +214,7 @@ final class ClaudeChat: Chat {
             ["-p", "--model", model, "--effort", effort, "--setting-sources", "", "--strict-mcp-config",
              "--tools", "", "--no-session-persistence", "--system-prompt", system,
              "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] + (live ? ["--include-partial-messages"] : []),
-            cwd: cwd, env: Brain.surroundings)
+            cwd: cwd, env: Brain.surroundings(for: claude))
     }
 
     func ask(_ s: String, live: ((String) -> Void)?) throws -> String {
@@ -129,7 +250,7 @@ final class ChatGPTChat: Chat {
     init(model: String, system: String, effort: String, cwd: URL) throws {
         guard let codex = Brain.chatgpt.program else { throw Trouble("Codex, the program for ChatGPT, is not on this Mac") }
         self.effort = effort
-        t = try Talker(codex, ["app-server", "--forced-login-method", "chatgpt"] + Self.off.flatMap { ["--disable", $0] }, cwd: cwd, env: Brain.surroundings)
+        t = try Talker(codex, ["app-server", "--forced-login-method", "chatgpt"] + Self.off.flatMap { ["--disable", $0] }, cwd: cwd, env: Brain.surroundings(for: codex))
         // All three at once: the answers wait in the pipe until they have finished talking.
         try send(1, "initialize", ["clientInfo": ["name": "sayit", "title": "Sayit", "version": "1"]])
         try t.send(json(["method": "initialized", "params": [String: Any]()]))
@@ -181,4 +302,30 @@ final class ChatGPTChat: Chat {
     }
 
     func stop() { t.stop() }
+}
+
+extension ChatGPTChat {
+    /// The models this account may use, as Codex itself lists them. A free account has fewer.
+    static func models() -> [String] {
+        guard let codex = Brain.chatgpt.program else { return [] }
+        let quiet = place("quiet")
+        try? FileManager.default.createDirectory(at: quiet, withIntermediateDirectories: true)
+        guard let t = try? Talker(codex, ["app-server", "--forced-login-method", "chatgpt"], cwd: quiet, env: Brain.surroundings(for: codex)) else { return [] }
+        defer { t.stop() }
+        try? t.send(json(["id": 1, "method": "initialize", "params": ["clientInfo": ["name": "sayit", "title": "Sayit", "version": "1"]]]))
+        try? t.send(json(["method": "initialized", "params": [String: Any]()]))
+        try? t.send(json(["id": 2, "method": "model/list", "params": [String: Any]()]))
+        while let l = t.line(within: 15) {
+            let o = object(l)
+            guard o["id"] as? Int == 2 else { continue }
+            let r = o["result"] as? [String: Any]
+            return ((r?["data"] ?? r?["models"]) as? [[String: Any]] ?? []).compactMap { ($0["id"] ?? $0["model"]) as? String }
+        }
+        return []
+    }
+    /// Sol understands best. Where the account has no Sol, the newest Luna, and after that whatever it has.
+    static func best(of all: [String]) -> String? {
+        func newest(_ kind: String) -> String? { all.filter { $0.hasSuffix("-\(kind)") }.sorted { $0.compare($1, options: .numeric) == .orderedDescending }.first }
+        return all.contains("gpt-6.2-sol") ? "gpt-6.2-sol" : newest("sol") ?? newest("luna") ?? all.first
+    }
 }

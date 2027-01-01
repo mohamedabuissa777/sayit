@@ -105,6 +105,30 @@ let args = Array(CommandLine.arguments.dropFirst())
 if let i = args.firstIndex(of: "--shot"), i + 1 < args.count {
     NSApplication.shared.setActivationPolicy(.prohibited)
     shoot(args[i + 1], i + 2 < args.count ? args[i + 2] : "shorelight")
+} else if let i = args.firstIndex(of: "--link"), i + 2 < args.count, let b = Brain(rawValue: args[i + 1]), let wait = Double(args[i + 2]) {
+    // For the sandbox: does what the Link button does, says each stage, and stops after so many seconds.
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    var last = "", since = Date()
+    let t = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { _ in
+        let s = "\(Link.shared.at(b))"
+        if s != last { last = s; since = Date(); print("stage: \(s)"); fflush(stdout) }
+        // The browser has it now, and no person is here to press Authorize.
+        if s == "signing", Date().timeIntervalSince(since) > 6 { Link.shared.stop(b); print("the sign-in waits for the browser: stopped"); exit(0) }
+    }
+    Link.shared.done = { _ in print("over: \(Link.shared.at(b)), signed in: \(b.signedIn == true)"); exit(0) }
+    Link.shared.start(b)
+    DispatchQueue.main.asyncAfter(deadline: .now() + wait) { Link.shared.stop(b); t.invalidate(); print("stopped after \(Int(wait))s"); exit(0) }
+    RunLoop.main.run()
+} else if args.contains("--about") {
+    // For a test: writes the note about them from the talks in this folder, the way the app does after a dozen talks.
+    NSApplication.shared.setActivationPolicy(.prohibited)
+    let s = Store.shared
+    print("talks: \(s.records.count), the note is empty: \(Know.blank(s.about))")
+    s.learnAbout(now: true) { ok in print(ok ? "written:\n\(s.about)" : "nothing written"); exit(0) }
+    RunLoop.main.run()
+} else if args.contains("--doctor") {
+    // What Sayit sees on this Mac. `--doctor ask` also gets one real word from each AI.
+    print(Report.make(ask: args.contains("ask")))
 } else if let i = args.firstIndex(of: "--icon"), i + 1 < args.count {
     NSApplication.shared.setActivationPolicy(.prohibited)
     icon(args[i + 1])

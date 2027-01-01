@@ -251,7 +251,7 @@ final class Store: ObservableObject {
 
     init() {
         let u = UserDefaults.standard
-        look = Look.named(u.string(forKey: "look") ?? "shorelight")
+        look = Look.named(u.string(forKey: "look") ?? "sunrise")  // the morning the setup ends with is the look they start in
         mode = Mode(rawValue: u.string(forKey: "mode") ?? "") ?? .english
         canEdit = !u.bool(forKey: "noEdit")
         onlyMe = !u.bool(forKey: "everyone")
@@ -341,10 +341,10 @@ final class Store: ObservableObject {
     private func look(at b: Brain) {
         brainNote = ""
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let ok = b.signedIn, line = b == .claude ? "claude auth login" : "codex login"
+            let ok = b.signedIn
             DispatchQueue.main.async {
                 guard let self, self.brain == b else { return }
-                self.brainNote = ok == nil ? "\(b.name) needs \(b == .claude ? "Claude Code" : "Codex, OpenAI's own program,") on this Mac first" : ok == false ? "\(b.name) is not signed in. In Terminal: \(line)" : ""
+                self.brainNote = ok == nil ? "\(b.name) is not linked to this Mac yet" : ok == false ? "\(b.name) is not signed in" : ""
             }
         }
     }
@@ -447,6 +447,30 @@ final class Store: ObservableObject {
         if !r.failed { tallies.append(Tally(id: r.id, at: r.at, app: r.app, heard: r.heard, wrote: r.wrote, length: r.length, wait: wait)) }
         if records.count > 500 { records.removeLast() }
         if pick { picked = r.id }
+        learnAbout()
+    }
+
+    /// Nobody told Sayit who they are: after a dozen talks it writes the note itself, from what they said. Once a day at most, and never over their own words.
+    private var learning = false
+    func learnAbout(now: Bool = false, done: @escaping (Bool) -> Void = { _ in }) {
+        let u = UserDefaults.standard, talks = records.filter { !$0.failed && $0.over == nil }
+        guard !learning, first == nil, Know.blank(about), talks.count >= 12 else { return done(false) }
+        if !now, let last = u.object(forKey: "aboutTried") as? Date, Date().timeIntervalSince(last) < 86400 { return done(false) }
+        u.set(Date(), forKey: "aboutTried")
+        learning = true
+        let lines = talks.map { Know.Line(at: $0.at, text: $0.nowSaid) }, b = brain, n = name
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let p = Know.aboutFromTalks(lines, name: n, brain: b)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.learning = false
+                guard let p, Know.blank(self.about) else { log("about you: nothing written"); return done(false) }
+                self.about = ([p.about] + (p.says.isEmpty ? [] : ["What they say, and what they mean by it: " + p.says.joined(separator: "; ") + "."])).joined(separator: "\n")
+                self.saveAbout()
+                log("about you: written from \(lines.count) talks")
+                done(true)
+            }
+        }
     }
 
     func delete(_ r: Record) {

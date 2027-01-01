@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.2
+Linking your AI works on every Mac now, with one press.
+- Sayit finds Claude Code and Codex wherever they are: installed for Terminal in any of the usual ways, inside the Claude app (also in the folder it uses since December 2026), inside Cursor and VS Code.
+- One press links it: Sayit gets the maker's own program when it is missing and opens your browser to sign in. No Terminal, no line to copy.
+- Before it says "ready" it asks your AI for one real word, and shows the AI's own words when the answer is no.
+- Accessibility: one press always opens the right thing. The drawings of Mac windows are gone, people pressed them and nothing happened. Sayit notices by itself when the permission is there, and when it is taken away later.
+- "My chats on this Mac" no longer does nothing when no AI is linked. It says what is missing.
+- ChatGPT: it writes with the best model your account has.
+- The morning the setup ends with is now the look of Home.
+- Stuck? The menu has "Copy a report for help".
+- Set Sayit up before? This version walks you through the setup once more, because the old one could leave you without a linked AI and not say so. Your words, your talks and your own note stay.
+
 ## 4.1
 The first public version.
 - Talk your Arabic, with English in it, and clear English lands where you type. Hearing happens on your Mac, writing through your own Claude or ChatGPT.

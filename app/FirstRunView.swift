@@ -165,6 +165,7 @@ struct Moon: View {
 // MARK: - The whole
 
 struct FirstRunView: View {
+    @ObservedObject private var fresh = Fresh.shared
     @ObservedObject var f: FirstRun
     @ObservedObject var store: Store
     /// For pictures: this moment, and nothing moves.
@@ -194,7 +195,9 @@ struct FirstRunView: View {
         case .hello: return Answer(main: .begin, go: f.next)
         case .brain:
             let h = f.pick.flatMap { f.brains[$0] }
-            return h == .missing || h == .signedOut ? nil : Answer(main: .goOn(d), on: f.canGoOn, go: f.next)
+            // While it still has to be linked, the guide has the only button.
+            if let h, h != .ready, h != .looking { return nil }
+            return Answer(main: .goOn(d), on: f.canGoOn, go: f.next)
         case .know:
             if f.knowing == .done { return Answer(main: .me(d), go: f.next) }
             if f.knowing == .reading { return Answer(main: .goOn(d), busy: true, go: f.next) }
@@ -227,6 +230,9 @@ struct FirstRunView: View {
                 HStack(alignment: .center) {
                     Button { f.previous() } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(Quiet()).opacity(f.step == .hello ? 0 : 1).disabled(f.step == .hello)
                     Spacer()
+                    // A newer Sayit is out while they are still in the setup: it may be the fix for what stops them.
+                    if case .new(let v) = fresh.state { Button("Sayit \(v) is out. Update") { (NSApp.delegate as? App)?.update() }.buttonStyle(Act(kind: .small)) }
+                    if case .getting(let v) = fresh.state { Text("Getting \(v)…").font(.our(.sansMedium, 12)).foregroundStyle(cream.opacity(0.7)) }
                     if f.step != .hello && f.step != .know && !f.canGoOn { Button("Later") { f.skip() }.buttonStyle(Quiet()) }
                 }
                 .overlay {
@@ -365,6 +371,9 @@ private struct Hello: View {
 
 private struct Orb: View {
     let b: Brain, here: FirstRun.Here, on: Bool
+    static func says(_ h: FirstRun.Here) -> String {
+        switch h { case .looking: "Looking"; case .missing: "Not here yet"; case .signedOut: "Not signed in"; case .ready: "Ready on this Mac"; case .refused: "It said no" }
+    }
     let go: () -> Void
     @State private var over = false
     @Environment(\.still) private var still
@@ -388,7 +397,7 @@ private struct Orb: View {
                     Text(b.name).font(.our(.medium, 23)).foregroundStyle(cream.opacity(on ? 1 : 0.72))
                     HStack(spacing: 6) {
                         Circle().fill(ready ? Color(red: 0.55, green: 0.95, blue: 0.62) : here == .looking ? cream.opacity(0.4) : warm).frame(width: 6, height: 6).shadow(color: ready ? .green : .clear, radius: 5)
-                        Text(["looking": "Looking", "missing": "Not here yet", "signedOut": "Not signed in", "ready": "Ready on this Mac"][String(describing: here)] ?? "").font(.our(.sansMedium, 12)).foregroundStyle(cream.opacity(0.7))
+                        Text(Orb.says(here)).font(.our(.sansMedium, 12)).foregroundStyle(cream.opacity(0.7))
                     }
                 }
             }
@@ -407,7 +416,7 @@ private struct PickBrain: View {
     @Environment(\.unit) private var u
     var body: some View {
         let here = f.pick.flatMap { f.brains[$0] }
-        let guide = here == .missing || here == .signedOut
+        let guide: Bool = { switch here { case .missing, .signedOut, .refused: true; default: false } }()
         GeometryReader { g in
             ZStack {
                 Poster(arabic: Heads.brain, english: "Who writes\nfor you?", small: "Use the one you already have.\nYour voice stays on this Mac,\nonly the words go there.", tight: guide)
@@ -419,6 +428,7 @@ private struct PickBrain: View {
                 Group {
                     if let b = f.pick, guide { Guide(f: f, b: b, here: here!).id(b).transition(.opacity.combined(with: .offset(y: 22))) }
                     else if let b = f.pick { Text("Whether \(b.name) may learn from your words is your own switch, in your \(b.name) settings.").font(.our(.sans, 11.5)).foregroundStyle(cream.opacity(0.5)) }
+                    else if !f.brains.values.contains(.looking) { Text("Which one do you have an account with? Click it.").font(.our(.sansMedium, 14)).foregroundStyle(warm) }
                 }
                 .scaleEffect(max(1, u)).position(x: g.size.width / 2, y: g.size.height * (guide ? 0.72 : 0.785))
 
@@ -429,46 +439,86 @@ private struct PickBrain: View {
     }
 }
 
-/// How to add the one they want. They do it with the maker's own line, and it lights up here by itself.
-private struct Guide: View {
+/// Linking the one they want, with one press. Sayit starts the maker's own installer and sign-in, their browser opens, and it lights up here by itself.
+struct Guide: View {
     @ObservedObject var f: FirstRun
     let b: Brain, here: FirstRun.Here
-    @State private var copied = ""
+    @ObservedObject private var link = Link.shared
+    @State private var copied = false
+    private var found: Brain.Found? { Brain.found(b) }
     var body: some View {
+        let stage = link.at(b)
         VStack(alignment: .leading, spacing: 0) {
-            if b.app != nil && (here == .missing || b.inApp) {
-                // Their app is here already. It carries the part we need, so there is nothing to install.
-                row(1) { words("You have the \(b.name) app. " + (here == .missing ? "Open it and click Code once, that is all." : "Open it and sign in.")) } button: { Button("Open \(b.name)") { f.openApp(b) }.buttonStyle(Act(kind: .smallMain)) }
-            } else {
-                if here == .missing {
-                    row(1) { words("Copy this line. It is \(b == .claude ? "Anthropic's" : "OpenAI's") own."); line(FirstRun.line(b)) } button: { copy(FirstRun.line(b)) }
-                    rule
-                    row(2) { words("Open Terminal, paste it, press Return, wait until it is done.") } button: { Button("Open Terminal") { f.openTerminal() }.buttonStyle(Act(kind: .small)) }
-                    rule
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title(stage)).font(.our(.sansBold, 14.5)).foregroundStyle(cream)
+                    Text(sub(stage)).font(.our(.sansMedium, 12.5)).foregroundStyle(cream.opacity(0.74)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                 }
-                row(here == .missing ? 3 : 1) { words("In Terminal, type this and sign in. Your browser opens for it."); line(FirstRun.signIn(b)) } button: { copy(FirstRun.signIn(b)) }
+                Spacer(minLength: 12)
+                switch stage {
+                case .getting: Watching().scaleEffect(1.3).padding(.trailing, 14)
+                case .signing: Button("Open it again") { f.linkNow(b) }.buttonStyle(Act(kind: .small))
+                default:
+                    if case .refused(let why) = here, Guide.kind(why) != .plan { Button("Try again") { f.tryAgain(b) }.buttonStyle(Act(kind: .smallMain)) }
+                    else { Button(here == .missing ? "Link \(b.name)" : here == .signedOut ? "Sign in" : "Sign in with another account") { f.linkNow(b) }.buttonStyle(Act(kind: .smallMain)) }
+                }
             }
-            HStack(spacing: 9) {
-                Watching()
-                BrandMark(brain: b).fill(BrandMark.color(b)).frame(width: 14, height: 14)
-                Text("I am watching. \(b.name) lights up here by itself.").font(.our(.sansMedium, 12.5)).foregroundStyle(warm.opacity(0.9))
+            .padding(.vertical, 13)
+            Rectangle().fill(cream.opacity(0.08)).frame(height: 1)
+            HStack(spacing: 14) {
+                Text(plan).font(.our(.sans, 11.5)).foregroundStyle(cream.opacity(0.55)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button(copied ? "Copied" : "Copy the line for Terminal") {
+                    NSPasteboard.general.clearContents(); NSPasteboard.general.setString(Link.line(b), forType: .string); copied = true
+                }
+                .buttonStyle(Quiet()).help("The same thing by hand: paste it in Terminal and press Return")
             }
-            .padding(.top, 12).padding(.leading, 38)
+            .padding(.top, 10).padding(.bottom, 2)
         }
-        .padding(.horizontal, 24).padding(.vertical, 14).frame(width: 660).glass(18)
+        .padding(.horizontal, 24).padding(.vertical, 10).frame(width: 680).glass(18)
+        .onChange(of: stage) { _, _ in copied = false }
     }
-    private var rule: some View { Rectangle().fill(cream.opacity(0.08)).frame(height: 1).padding(.leading, 38) }
-    private func words(_ s: String) -> some View { Text(s).font(.our(.sansMedium, 13.5)).foregroundStyle(cream.opacity(0.92)) }
-    private func line(_ s: String) -> some View { Text(s).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(cream.opacity(0.66)).textSelection(.enabled) }
-    private func copy(_ s: String) -> some View { Button(copied == s ? "Copied" : "Copy") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s, forType: .string); copied = s }.buttonStyle(Act(kind: .small)) }
-    private func row<T: View, V: View>(_ n: Int, @ViewBuilder _ text: () -> T, @ViewBuilder button: () -> V) -> some View {
-        HStack(spacing: 14) {
-            Text("\(n)").font(.our(.medium, 13)).foregroundStyle(warm).frame(width: 24, height: 24).overlay(Circle().strokeBorder(warm.opacity(0.5)))
-            VStack(alignment: .leading, spacing: 6) { text() }
-            Spacer(minLength: 12)
-            button()
+    private func title(_ s: Link.Stage) -> String {
+        switch s {
+        case .getting: return "Getting \(b.tool) from \(b.maker)…"
+        case .signing: return "Your browser is open. Press Authorize there."
+        case .failed(let why): return why
+        case .idle: break
         }
-        .padding(.vertical, 12)
+        switch here {
+        case .missing: return "\(b.name) is not linked to this Mac yet."
+        case .refused(let why): return "\(b.name) said: “\(why.replacingOccurrences(of: "\n", with: " ").prefix(120))”"
+        default: return found?.from == .app ? "You have the \(b.name) app. One more sign-in, only once." : "\(b.tool) is here. It only needs your sign-in."
+        }
+    }
+    private func sub(_ s: Link.Stage) -> String {
+        switch s {
+        case .getting: return "It is \(b.maker)'s own program, from their own page. About a minute."
+        case .signing: return "You sign in with \(b.maker), not with Sayit. I am watching, \(b.name) lights up here by itself."
+        case .failed: return "Nothing is broken. Try once more, or use the line for Terminal."
+        case .idle: break
+        }
+        switch here {
+        case .missing: return "One press gets \(b.tool), \(b.maker)'s own program, and opens your browser to sign in. Sayit never sees your login."
+        case .refused(let why):
+            switch Guide.kind(why) {
+            case .plan: return b == .claude ? "Claude writes for other apps only on a paid plan: Pro or higher. Sign in with such an account, or pick ChatGPT." : "This account may not use it. Sign in with another one, or pick Claude."
+            case .limit: return "It is at its limit for now. Try again later, or pick the other one."
+            case .quiet: return "It did not answer. Check your internet, then try again."
+            case .other: return "Try again. If it stays like this, copy a report from the Sayit menu and send it to us."
+            }
+        default: return found?.from == .app ? "The app keeps its sign-in to itself. The part that writes for other apps asks once more, in your browser." : "Your browser opens. If you are signed in there already, it is one click."
+        }
+    }
+    private var plan: String { b == .claude ? "Claude needs a paid plan: Pro or higher." : "ChatGPT: sign in with the account you use." }
+    /// What kind of no it was, read from the AI's own words.
+    enum Kind { case plan, limit, quiet, other }
+    static func kind(_ why: String) -> Kind {
+        let w = why.lowercased()
+        func has(_ s: String...) -> Bool { s.contains { w.contains($0) } }
+        return has("plan", "subscription", "upgrade", "does not include", "not included", "not available for your", "billing", "not allowed", "forbidden", "403") ? .plan
+            : has("limit", "too many", "429", "quota", "credits") ? .limit
+            : has("did not answer", "did not start", "disconnected", "connection", "network", "timed out", "offline") ? .quiet : .other
     }
 }
 private struct Watching: View {
@@ -631,7 +681,11 @@ private struct KnowYou: View {
             }
             switch f.knowing {
             case .tooFew: note("There was too little to learn from. Try another way, or skip it. I learn while we work.")
-            case .failed(let why): note("\(why). Try again, or skip it for now.")
+            case .failed(let why):
+                HStack(spacing: 12) {
+                    note(f.writer ? "\(why). Try again, or skip it for now." : "\(why).")
+                    if !f.writer { Button("Link it now") { f.go(to: .brain) }.buttonStyle(Act(kind: .small)) }
+                }
             default: EmptyView()
             }
         }
@@ -673,11 +727,19 @@ private struct Hear: View {
             HStack(alignment: .top, spacing: 22) {
                 VStack(spacing: 10) {
                     row("Microphone", f.mic == false ? "macOS said no. Turn Sayit on in the list that opens" : "So I hear you", f.mic == true, f.mic == false ? "Open Settings" : "Allow", f.mic != true) { f.allowMic() }
-                    row("Accessibility", "So the English lands where your cursor is", f.access, "Allow", f.mic == true) { f.allowAccess() }
+                    row("Accessibility", f.accessTries > 0 && !f.access ? (f.macAsks ? "Press Open System Settings, up there" : "Switch on \(AccessHelp.name) in the list that opened") : "So the English lands where your cursor is",
+                        f.access, f.accessTries == 0 ? "Allow" : "Open Settings", f.mic == true) { f.allowAccess() }
                 }
-                if !(f.mic == true && f.access) { MacAsk(access: f.mic == true).id(f.mic == true).transition(.opacity.combined(with: .offset(x: 24))) }
+                // Only after the real window is open: what to switch on there. Never a drawn copy of a window of the Mac that cannot be pressed.
+                if f.accessTries > 0 && !f.access {
+                    VStack(spacing: 8) {
+                        MacAsk { f.allowAccess() }
+                        AccessHelp(f: f)
+                    }
+                    .transition(.opacity.combined(with: .offset(x: 24)))
+                }
             }
-            .animation(.spring(duration: 0.6, bounce: 0.18), value: f.mic).animation(.spring(duration: 0.6, bounce: 0.18), value: f.access)
+            .animation(.spring(duration: 0.6, bounce: 0.18), value: f.mic).animation(.spring(duration: 0.6, bounce: 0.18), value: f.access).animation(.spring(duration: 0.6, bounce: 0.18), value: f.accessTries)
         }
     }
     private func row(_ t: String, _ s: String, _ ok: Bool, _ b: String, _ first: Bool, _ go: @escaping () -> Void) -> some View {
@@ -694,6 +756,24 @@ private struct Hear: View {
             if !ok { Button(b, action: go).buttonStyle(Act(kind: first ? .smallMain : .small)) }
         }
         .padding(.horizontal, 20).frame(width: 440, height: 62).glass(15, lit: ok).animation(.spring(duration: 0.5, bounce: 0.35), value: ok)
+    }
+}
+/// System Settings is open and Sayit is still off: the two things that can be in the way, each with its way out.
+private struct AccessHelp: View {
+    @ObservedObject var f: FirstRun
+    static var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "Sayit" }
+    var body: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)).resizable().frame(width: 18, height: 18)
+                Text("Not listed? Drag me in").font(.our(.sans, 11)).foregroundStyle(cream.opacity(0.78)).fixedSize()
+            }
+            .padding(.horizontal, 8).frame(height: 28).background(cream.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .onDrag { NSItemProvider(object: Bundle.main.bundleURL as NSURL) }
+            .help("Drag this into the list in System Settings")
+            Button("On, but nothing happens?") { f.accessOver() }.buttonStyle(Quiet()).help("Takes \(Self.name) out of the list and asks again from the beginning")
+        }
+        .frame(width: 340, alignment: .trailing)
     }
 }
 import AVFoundation
