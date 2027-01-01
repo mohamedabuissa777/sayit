@@ -31,6 +31,9 @@ main() {
     stop "Sayit could not be put into $apps."
   fi
   echo "Sayit $(defaults read "$app/Contents/Info.plist" CFBundleShortVersionString) is in $apps"
-  if [ -z "${SAYIT_QUIET:-}" ]; then open "$app"; echo "It is opening. Talk to you soon."; fi
+  if [ -z "${SAYIT_QUIET:-}" ]; then
+    open "$app"
+    echo "It is opening. The first time it also gets the part that hears you, 1.7 GB: Sayit shows how far that is, and your talk key works when it is here."
+  fi
 }
 main   # the whole file is read before anything happens, so a broken connection cannot run half of it

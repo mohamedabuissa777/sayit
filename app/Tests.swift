@@ -426,6 +426,12 @@ func tryOut() {
     check("the card's Fix a word button takes a click", pressed)
     check("an empty note, or the line that asks for one, tells the writer nothing", Know.blank("") && Know.blank("  \n") && Know.blank("Write here who you are, in one or two lines: your name") && !Know.blank("Sara runs a design studio."))
 
+    // The part that hears, while it comes
+    let t0 = Date(timeIntervalSince1970: 1_800_000_000)
+    check("how long it still takes is told from how fast it came", EarFetch.left([(t0, 0.12), (t0.addingTimeInterval(60), 0.42)], now: t0.addingTimeInterval(60)).map { abs($0 - 116) < 1 } == true
+          && EarFetch.left([(t0, 0.01), (t0.addingTimeInterval(5), 0.08)], now: t0.addingTimeInterval(5)) == nil && EarFetch.left([(t0, 0.12), (t0.addingTimeInterval(9), 0.13)], now: t0.addingTimeInterval(9)) == nil, "")
+    check("said in words a person can plan with", EarFetch.words(20) == "less than a minute left" && EarFetch.words(70) == "about a minute left" && EarFetch.words(400) == "about 7 minutes left" && EarFetch.words(nil) == "")
+
     // New versions
     check("a newer version is a newer number", Version.newer("4.10", than: "4.9") && Version.newer("5.0", than: "4.10.2") && !Version.newer("4.1", than: "4.1") && !Version.newer("4.0.9", than: "4.1"))
     check("GitHub's address holds the version", Version.inside(URL(string: "https://github.com/a/b/releases/tag/v4.2")) == "4.2" && Version.inside(URL(string: "https://github.com/a/b/releases/tag/4.2.1")) == "4.2.1")

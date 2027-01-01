@@ -41,6 +41,8 @@ curl -fsSL https://raw.githubusercontent.com/mohamedabuissa777/sayit/main/instal
 
 Paste it in Terminal. It gets the app, checks it, puts it in your Applications folder and opens it. The first run takes you through the rest.
 
+The app itself is small and is there in seconds. The part that hears you is 1.7 GB and comes by itself while you go through the setup. Sayit shows how far it is and how long it still takes, and your talk key works the moment it is here.
+
 **New versions** come to you: Sayit says when there is one, and one click gets it. Your words, your history and your settings stay.
 
 **You need** a Mac with an Apple chip, macOS 15 or later, 4 GB of free space, and your own account with one of these:
@@ -90,6 +92,7 @@ You need Apple's Command Line Tools (`xcode-select --install`). The big Arabic l
 | The words it heard | To Claude or ChatGPT, through **your own** account |
 | A text you selected | The same way, and only when you ask to change it |
 | Your history and the last 100 recordings | They stay in a folder on your Mac |
+| What Claude Code or Codex may look at | Only the words. Sayit starts them with your Desktop, Documents, Downloads and iCloud Drive closed to them |
 | Your login | Nowhere near Sayit. You sign in with Anthropic or OpenAI, in your browser. Sayit reads no login, of no app and no browser |
 | Things you dictated before | Once, and only when the note about you is still empty after a dozen talks: up to 60 short pieces go to your AI, so it can write that note. You see it in Settings and can change it |
 | Your old chats with Claude Code or Codex | Read on your Mac, only if you press the button. What looks like a password, a key, a link or a number is thrown away first. Then names, work words and up to 90 short pieces of your messages go to your AI, once, to learn who you are |

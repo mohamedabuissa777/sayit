@@ -487,6 +487,15 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         editMenu()
         unpack()
         Fresh.shared.start()  // also for somebody who is stuck in the setup: the fix has to reach them
+        // The part that hears is 1.7 GB and comes by itself. Somebody who left the setup before it was here, or closed Sayit meanwhile, still gets it, and is told when it is there.
+        EarFetch.shared.heard = { [weak self] s in
+            guard let self else { return }
+            switch s { case .ready: self.store.hearing = ""; case .getting(let p), .waiting(let p): self.store.hearing = "Hearing part \(Int(p * 100))%"; case .failed: self.store.hearing = "Hearing part stopped" }
+            guard self.store.first == nil else { return }
+            if s == .ready { self.ear.warm(); self.pill.show("Sayit can hear you now. Press \(self.store.keys.name) and talk", .good, for: 6) }
+            else if case .failed(let why) = s { self.pill.show(why, .bad, for: 8) }
+        }
+        EarFetch.shared.start()
         // Only the copy for trying: gets a newer one at once, without asking for any permission.
         if FirstRun.isTestCopy, UserDefaults.standard.bool(forKey: "tryUpdate") {
             return Fresh.shared.look { if case .new = Fresh.shared.state { Fresh.shared.get() } else { log("update: \(Fresh.shared.line)") } }
@@ -715,7 +724,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     func down(shift: Bool, at: TimeInterval) {
         // In the first run the key only talks at the last step. Before that it shows that it works.
         if let f = store.first {
-            guard f.step == .say, case .ready = f.ear else { if f.step == .key { f.tried() }; return }
+            guard f.step == .say, case .ready = f.ear else {
+                if f.step == .key { f.tried() } else if f.step == .say { f.tooEarly() }  // never silent: the screen answers the press
+                return
+            }
             if live == nil {
                 // One sentence is what the setup asks for. A press after it must not start a talk that nobody sees: it once went on for five minutes behind the finished setup.
                 guard f.wrote.isEmpty, !f.writing else { return }
@@ -728,6 +740,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             return
         }
         guard live == nil else { return }
+        // The part that hears is still coming: say so, with how far it is. A talk now would be heard by nobody.
+        if EarFetch.shared.state != .ready {
+            EarFetch.shared.start()
+            return pill.show(EarFetch.shared.line.isEmpty ? "One moment" : EarFetch.shared.line, .warn, for: 6)
+        }
         if holder.busy { holder.drop(); if let r = store.records.first { copy(r.wrote) } }  // the text they did not place yet stays copied
         Sound.shared.stop()  // the microphone must not hear an old recording
         let allowed = AVCaptureDevice.authorizationStatus(for: .audio)
@@ -1173,6 +1190,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
             if askedAccess { add("It is on and Sayit still does not react…", #selector(accessOver)) }
             m.addItem(.separator())
         }
+        if EarFetch.shared.state != .ready { add(EarFetch.shared.line, nil); m.addItem(.separator()) }
         let fresh = Fresh.shared
         if case .new(let v) = fresh.state { add("Update to Sayit \(v)", #selector(update)); m.addItem(.separator()) }
         if case .getting(let v) = fresh.state { add("Getting Sayit \(v)…", nil); m.addItem(.separator()) }

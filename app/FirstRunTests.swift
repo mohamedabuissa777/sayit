@@ -60,6 +60,9 @@ func shootFirst(_ to: String) {
     shot("5-key-other") { $0.set(.key, other: true) }
     shot("6-say") { $0.set(.say) }
     shot("6-say-wait") { $0.set(.say, ear: .getting(0.81)) }
+    shot("6-say-early") { $0.set(.say, ear: .getting(0.42)); $0.tooEarly() }
+    shot("1-hello-getting") { $0.set(.hello, ear: .getting(0.12)) }
+    shot("4-hear-getting") { $0.set(.hear, mic: .some(nil), access: false, ear: .getting(0.55)) }
     shot("7-sun") { $0.set(.say); $0.got("النهارده قفلت الديزاين بتاع صحارى فودز وبعته لرنا، وبكرة هنبدأ في الموبايل", "Today I finished the Sahara Foods design and sent it to Rana. Tomorrow we start on mobile.") }
     for d in Know.Dialect.allCases { shot("9-key-\(d.rawValue)") { $0.dialect = d; $0.set(.key) }; shot("9-say-\(d.rawValue)") { $0.dialect = d; $0.set(.say) } }
     UserDefaults.standard.removeObject(forKey: "dialect")
@@ -237,6 +240,12 @@ func firstRunChecks(_ check: (String, Bool, String) -> Void) {
           && first(.chatgpt, [("disk/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex", 1)]) == "app /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
           && first(.chatgpt, [("home/Applications/Codex.app/Contents/Resources/app/bin/codex", 1)]).hasPrefix("app ~/Applications/Codex.app/")
           && first(.chatgpt, [("home/.vscode/extensions/openai.chatgpt-26.5.1/bin/macos-aarch64/codex", 1)]).hasPrefix("editor "), "")
+    let shutIn = Brain.closed("/Users/sara/.local/bin/claude", ["-p", "x"], home: "/Users/sara", fenced: true)
+    check("the programs that write are started with Downloads, Documents and the Desktop closed to them", shutIn.program == "/usr/bin/sandbox-exec" && shutIn.args.count == 5 && shutIn.args[0] == "-p" && shutIn.args[2] == "/Users/sara/.local/bin/claude" && shutIn.args[3...] == ["-p", "x"]
+          && ["Desktop", "Documents", "Downloads", "Library/Mobile Documents"].allSatisfy { shutIn.args[1].contains("(subpath \"/Users/sara/\($0)\")") } && shutIn.args[1].hasPrefix("(version 1)(allow default)(deny file-read* file-write* "), shutIn.args[1])
+    check("a program that lies in one of those places itself is started as it is, and so is every one on a Mac without the fence",
+          Brain.closed("/Users/sara/Documents/tools/claude", ["a"], home: "/Users/sara", fenced: true).program == "/Users/sara/Documents/tools/claude" && Brain.closed("/x/claude", ["a"], home: "/Users/sara", fenced: false).program == "/x/claude", "")
+    check("a quote in a home folder's name cannot break out of the rule", Brain.closed("/x/claude", [], home: "/Users/a\"b", fenced: true).args[1].contains("(subpath \"/Users/a\\\"b/Desktop\")"), Brain.closed("/x/claude", [], home: "/Users/a\"b", fenced: true).args[1])
     check("the line to paste names the whole path, and the makers' own installers", Link.line(.claude, program: "/a b/claude") == "\"/a b/claude\" auth login" && Link.line(.chatgpt, program: "/x/codex") == "\"/x/codex\" login"
           && Link.install(.claude).contains("https://claude.ai/install.sh") && Link.install(.chatgpt).contains("https://chatgpt.com/codex/install.sh"), "")
     check("ChatGPT: Sol when the account has it, else the newest Luna", ChatGPTChat.best(of: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6-luna"]) == "gpt-6.2-sol" && ChatGPTChat.best(of: ["gpt-5.6-luna", "gpt-6-luna"]) == "gpt-6-luna"

@@ -82,8 +82,9 @@ struct Side: View {
                 Pick(value: $store.mode, options: [(.english, "English"), (.spoken, "As spoken")])
                     .help(store.keys.mods.contains(.shift) ? "" : "Hold Shift with \(store.keys.name) to use the other one once")
                 HStack(spacing: 5) {
-                    Circle().fill(look.signal).frame(width: 7, height: 7)
-                    if store.keys.short.count < 4 { Text("Ready").font(.inter(11.5, .medium)).foregroundStyle(look.paper) }
+                    Circle().fill(store.hearing.isEmpty ? look.signal : look.amber).frame(width: 7, height: 7)
+                    if !store.hearing.isEmpty { Text(store.hearing).font(.inter(11.5, .medium)).foregroundStyle(look.paper).lineLimit(1).minimumScaleFactor(0.8).help(EarFetch.shared.line) }
+                    else if store.keys.short.count < 4 { Text("Ready").font(.inter(11.5, .medium)).foregroundStyle(look.paper) }
                     Spacer(minLength: 0)
                     Button { store.go(.settings) } label: { Caps(store.keys.short) }.buttonStyle(.plain).help("Change the keys")
                 }

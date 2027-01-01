@@ -89,6 +89,9 @@ final class FirstRun: ObservableObject {
     @Published private(set) var other = false
     @Published private(set) var ear = EarFetch.State.ready
     @Published private(set) var pressed = 0                // how often their key was tried
+    /// They pressed their key in the last step while the part that hears them is still coming: it is said once more, louder.
+    @Published private(set) var early = 0
+    func tooEarly() { early += 1; if watches { Tune.shared.key() } }
     @Published private(set) var talking = false
     /// Their sentence is heard and is being written now.
     private(set) var writing = false
@@ -107,7 +110,7 @@ final class FirstRun: ObservableObject {
 
     let probe: Probe
     let store: Store
-    let fetch = EarFetch()
+    let fetch = EarFetch.shared
     /// The microphone, on or off, to show them that it hears.
     var listen: (Bool) -> Void = { _ in }
     var finished: () -> Void = {}
@@ -126,6 +129,7 @@ final class FirstRun: ObservableObject {
         // Somebody who comes back keeps the AI they chose.
         if again, UserDefaults.standard.string(forKey: "brain") != nil { pick = store.brain }
         fetch.changed = { [weak self] s in self?.ear = s }
+        ear = fetch.state
         fetch.start()
         look()
         tick = Timer.scheduledTimer(withTimeInterval: 1.4, repeats: true) { [weak self] _ in self?.look() }
@@ -400,8 +404,50 @@ final class FirstRun: ObservableObject {
 /// Gets the ear while the person reads and chooses. It goes on where it stopped, and says so when the internet is gone.
 final class EarFetch {
     enum State: Equatable { case ready, getting(Double), waiting(Double), failed(String) }
-    private(set) var state = State.getting(0) { didSet { if state != oldValue { let s = state; DispatchQueue.main.async { self.changed(s) } } } }
+    /// One for the whole app: the setup shows it, and so does everything after the setup. Somebody who left the setup early must still see it come.
+    static let shared = EarFetch()
+    private(set) var state = State.getting(0) {
+        didSet {
+            guard state != oldValue else { return }
+            if case .getting(let p) = state { note(p) }
+            let s = state
+            DispatchQueue.main.async { self.changed(s); self.heard(s) }
+        }
+    }
+    /// For the setup.
     var changed: (State) -> Void = { _ in }
+    /// For the app itself.
+    var heard: (State) -> Void = { _ in }
+    private var running = false
+
+    // How long it still takes, from how fast it came so far.
+    private var marks: [(at: Date, part: Double)] = []
+    private func note(_ p: Double) {
+        if let l = marks.last, p <= l.part { return }
+        marks.append((Date(), p))
+        if marks.count > 40 { marks.removeFirst() }
+    }
+    /// Seconds that are left, or nil while too little is known.
+    static func left(_ marks: [(at: Date, part: Double)], now: Date = Date()) -> Double? {
+        guard let a = marks.first(where: { $0.part >= 0.12 }), let b = marks.last, b.part - a.part >= 0.04, b.part < 1 else { return nil }
+        let speed = (b.part - a.part) / max(1, b.at.timeIntervalSince(a.at))
+        return max(0, (1 - b.part) / speed - now.timeIntervalSince(b.at))
+    }
+    static func words(_ seconds: Double?) -> String {
+        guard let s = seconds else { return "" }
+        return s < 50 ? "less than a minute left" : s < 90 ? "about a minute left" : "about \(Int((s / 60).rounded())) minutes left"
+    }
+    var left: String { Self.words(Self.left(marks)) }
+    /// What to say about it, in one line. Empty when it is here.
+    var line: String { Self.line(state, left: left) }
+    static func line(_ state: State, left: String = "") -> String {
+        switch state {
+        case .ready: return ""
+        case .getting(let p): return "Getting the part that hears you: \(Int(p * 100))%" + (left.isEmpty ? "" : ", \(left)")
+        case .waiting(let p): return "Your internet is away. The part that hears you waits at \(Int(p * 100))% and goes on by itself"
+        case .failed(let why): return why
+        }
+    }
     private let q = DispatchQueue(label: "sayit.fetch", qos: .utility)
     private var p: Process?
 
@@ -412,7 +458,10 @@ final class EarFetch {
 
     func start() {
         if Self.here { state = .ready; return }
+        guard !running else { return }
+        running = true
         q.async { [self] in
+            defer { running = false }
             // The other Sayit on this Mac has it: a copy that takes no space and no time.
             let sister = base.deletingLastPathComponent().appendingPathComponent("Sayit")
             if sister != base, FileManager.default.fileExists(atPath: sister.appendingPathComponent("models/cohere-2-4bit/model.safetensors").path) {
@@ -457,6 +506,6 @@ final class EarFetch {
         }
         state = .ready
     }
-    func again() { state = .getting(0); start() }
+    func again() { marks = []; state = .getting(0); start() }
     func stop() { p?.terminate() }
 }

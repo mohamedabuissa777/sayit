@@ -135,10 +135,28 @@ enum Brain: String, CaseIterable {
         // Their own shell first. Then zsh and bash, because the line that sets the PATH may stand in the file of another shell than the one they use today.
         var tried = Set<String>()
         for sh in [mine, "/bin/zsh", "/bin/bash"] where ["zsh", "bash", "fish"].contains((sh as NSString).lastPathComponent) && tried.insert(sh).inserted {
-            guard let r = run(sh, ["-lic", "command -v \(b == .claude ? "claude" : "codex")"], within: 5, env: ["HOME": h, "USER": NSUserName(), "TERM": "dumb", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) else { continue }
+            let c = closed(sh, ["-lic", "command -v \(b == .claude ? "claude" : "codex")"])
+            guard let r = run(c.program, c.args, within: 5, env: ["HOME": h, "USER": NSUserName(), "TERM": "dumb", "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"]) else { continue }
             if let p = r.said.split(separator: "\n").map(String.init).last(where: { $0.hasPrefix("/") && runs($0) }), works(p) { return Found(path: p, from: .shell) }
         }
         return nil
+    }
+
+    // MARK: what the makers' programs may not look into
+
+    /// Claude Code looks around when it starts: into the folders of the person's projects, wherever they are. When that is Downloads, Documents or the Desktop,
+    /// the Mac asks "Sayit would like to access files in your Downloads folder", in Sayit's name, and people wonder what a dictation app wants there.
+    /// It wants nothing there. So the programs that write are started with these places closed to them. They answer just the same (measured with both).
+    static func shut(home h: String = NSHomeDirectory()) -> [String] {
+        ["\(h)/Desktop", "\(h)/Documents", "\(h)/Downloads", "\(h)/Library/Mobile Documents", "\(h)/Library/CloudStorage", "/Volumes"]
+    }
+    private static let fence = "/usr/bin/sandbox-exec"
+    /// The program and its words, with those places closed. As they are when the program itself lies in one of them, or when the Mac has no fence.
+    static func closed(_ program: String, _ args: [String], home h: String = NSHomeDirectory(), fenced: Bool? = nil) -> (program: String, args: [String]) {
+        let real = (program as NSString).resolvingSymlinksInPath
+        guard fenced ?? FileManager.default.isExecutableFile(atPath: fence), !shut(home: h).contains(where: { program.hasPrefix($0 + "/") || real.hasPrefix($0 + "/") }) else { return (program, args) }
+        let places = shut(home: h).map { "(subpath \"\($0.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\")" }.joined(separator: " ")
+        return (fence, ["-p", "(version 1)(allow default)(deny file-read* file-write* \(places))", program] + args)
     }
 
     /// Runs one of the makers' programs and waits for it, but not for ever.
@@ -209,12 +227,11 @@ final class ClaudeChat: Chat {
 
     init(model: String, system: String, effort: String, cwd: URL, live: Bool = false) throws {
         guard let claude = Brain.claude.program else { throw Trouble("Claude Code is not on this Mac") }
-        t = try Talker(
-            claude,
+        let c = Brain.closed(claude,
             ["-p", "--model", model, "--effort", effort, "--setting-sources", "", "--strict-mcp-config",
              "--tools", "", "--no-session-persistence", "--system-prompt", system,
-             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] + (live ? ["--include-partial-messages"] : []),
-            cwd: cwd, env: Brain.surroundings(for: claude))
+             "--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] + (live ? ["--include-partial-messages"] : []))
+        t = try Talker(c.program, c.args, cwd: cwd, env: Brain.surroundings(for: claude))
     }
 
     func ask(_ s: String, live: ((String) -> Void)?) throws -> String {
@@ -250,7 +267,8 @@ final class ChatGPTChat: Chat {
     init(model: String, system: String, effort: String, cwd: URL) throws {
         guard let codex = Brain.chatgpt.program else { throw Trouble("Codex, the program for ChatGPT, is not on this Mac") }
         self.effort = effort
-        t = try Talker(codex, ["app-server", "--forced-login-method", "chatgpt"] + Self.off.flatMap { ["--disable", $0] }, cwd: cwd, env: Brain.surroundings(for: codex))
+        let c = Brain.closed(codex, ["app-server", "--forced-login-method", "chatgpt"] + Self.off.flatMap { ["--disable", $0] })
+        t = try Talker(c.program, c.args, cwd: cwd, env: Brain.surroundings(for: codex))
         // All three at once: the answers wait in the pipe until they have finished talking.
         try send(1, "initialize", ["clientInfo": ["name": "sayit", "title": "Sayit", "version": "1"]])
         try t.send(json(["method": "initialized", "params": [String: Any]()]))
@@ -310,7 +328,8 @@ extension ChatGPTChat {
         guard let codex = Brain.chatgpt.program else { return [] }
         let quiet = place("quiet")
         try? FileManager.default.createDirectory(at: quiet, withIntermediateDirectories: true)
-        guard let t = try? Talker(codex, ["app-server", "--forced-login-method", "chatgpt"], cwd: quiet, env: Brain.surroundings(for: codex)) else { return [] }
+        let c = Brain.closed(codex, ["app-server", "--forced-login-method", "chatgpt"])
+        guard let t = try? Talker(c.program, c.args, cwd: quiet, env: Brain.surroundings(for: codex)) else { return [] }
         defer { t.stop() }
         try? t.send(json(["id": 1, "method": "initialize", "params": ["clientInfo": ["name": "sayit", "title": "Sayit", "version": "1"]]]))
         try? t.send(json(["method": "initialized", "params": [String: Any]()]))

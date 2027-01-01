@@ -256,7 +256,8 @@ struct FirstRunView: View {
                 steps
                 Keys(answer: answer)
                 bar
-                VStack { EarLine(f: f).padding(.top, 20); Spacer() }
+                // Top left: the Arabic headlines stand on the right, and nothing may come near their letters. In the last step the plate below says the same.
+                if f.step != .say { VStack { HStack { EarLine(f: f).padding(.leading, 84).padding(.top, 12); Spacer() }; Spacer() } }
             if still == nil { HStack(spacing: 4) { if f.step == .hello { Button { f.replay() } label: { Label("Watch again", systemImage: "play.fill") }.buttonStyle(Quiet()).help("Plays the opening again") }; SoundSwitch() }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 12).padding(.trailing, 18) }
             }
         }
@@ -277,26 +278,36 @@ private struct SoundSwitch: View {
     }
 }
 
-/// A thin line at the top while the speech model comes. It never stands in the way.
+/// While the part that hears comes: a plate at the top that nobody can miss, with how far it is and how long it still takes.
+/// It was a thin grey line once. People did not see it, pressed their key, nothing happened, and they thought Sayit was broken.
 private struct EarLine: View {
     @ObservedObject var f: FirstRun
     var body: some View {
         Group {
             switch f.ear {
             case .ready: EmptyView()
-            case .getting(let p): line("Getting the part that hears you", p, nil)
-            case .waiting(let p): line("Your internet is away. It goes on by itself", p, nil)
-            case .failed(let why): line(why, 0, "Try again")
+            case .getting(let p): plate("Getting the part that hears you", "1.7 GB, one time. Your key works when it is here.", p, nil)
+            case .waiting(let p): plate("Your internet is away", "The part that hears you waits and goes on by itself.", p, nil)
+            case .failed(let why): plate(why, "Nothing is lost. It goes on where it stopped.", 0, "Try again")
             }
         }
-        .transition(.opacity)
+        .transition(.opacity.combined(with: .offset(y: -10)))
     }
-    private func line(_ s: String, _ p: Double, _ again: String?) -> some View {
-        HStack(spacing: 10) {
-            Capsule().fill(cream.opacity(0.16)).frame(width: 90, height: 3).overlay(alignment: .leading) { Capsule().fill(warm).frame(width: 90 * max(0.03, p), height: 3) }.animation(.easeOut(duration: 0.8), value: p)
-            Text(p > 0 ? "\(s) · \(Int(p * 100))%" : s).font(.our(.sansMedium, 11.5)).monospacedDigit().foregroundStyle(cream.opacity(0.66))
-            if let again { Button(again) { f.fetch.again() }.buttonStyle(Quiet()) }
+    private func plate(_ s: String, _ small: String, _ p: Double, _ again: String?) -> some View {
+        let left = f.fetch.left
+        return HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(s).font(.our(.sansBold, 13.5)).foregroundStyle(cream)
+                    if p > 0 { Text("\(Int(p * 100))%" + (left.isEmpty ? "" : " · \(left)")).font(.our(.sansMedium, 13)).monospacedDigit().foregroundStyle(warm) }
+                }
+                Capsule().fill(cream.opacity(0.16)).frame(width: 290, height: 6).overlay(alignment: .leading) { Capsule().fill(warm).frame(width: 290 * max(0.02, p), height: 6) }.animation(.easeOut(duration: 0.8), value: p)
+                Text(small).font(.our(.sans, 11.5)).foregroundStyle(cream.opacity(0.66))
+            }
+            if let again { Button(again) { f.fetch.again() }.buttonStyle(Act(kind: .small)) }
         }
+        .padding(.horizontal, 18).padding(.vertical, 11).glass(16, lit: true)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -850,10 +861,12 @@ private struct Say: View {
                     .padding(.horizontal, 24).frame(height: 52).glass(26, lit: f.talking).environment(\.look, Look.named("nightspire"))
                 } else {
                     VStack(spacing: 8) {
-                        Text("One moment. The part that hears you is still on its way.").font(.our(.sansMedium, 14.5)).foregroundStyle(cream.opacity(0.86))
-                        Text("You can close this window. It goes on, and I start here again.").font(.our(.sans, 12.5)).foregroundStyle(cream.opacity(0.58))
+                        Text(f.early > 0 ? "Not yet. Your key works the moment the part that hears you is here." : "One moment. The part that hears you is still on its way.").font(.our(.sansBold, 15)).foregroundStyle(f.early > 0 ? warm : cream.opacity(0.92))
+                        Text(EarFetch.line(f.ear, left: f.fetch.left) + ".").font(.our(.sansMedium, 13.5)).monospacedDigit().foregroundStyle(cream.opacity(0.86))
+                        Text("You can close this window. It goes on, and Sayit tells you when it can hear you.").font(.our(.sans, 12)).foregroundStyle(cream.opacity(0.6))
                     }
-                    .padding(.horizontal, 26).padding(.vertical, 16).glass(22)
+                    .padding(.horizontal, 26).padding(.vertical, 16).glass(22, lit: f.early > 0)
+                    .scaleEffect(1 + 0.03 * Double(f.early % 2)).animation(.spring(duration: 0.25, bounce: 0.5), value: f.early)
                 }
                 }
                 .scaleEffect(max(1, u)).frame(width: g.size.width).position(x: g.size.width / 2, y: g.size.height * (done ? 0.785 : 0.80))

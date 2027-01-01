@@ -206,6 +206,8 @@ final class Store: ObservableObject {
     @Published var canEdit: Bool { didSet { UserDefaults.standard.set(!canEdit, forKey: "noEdit") } }
     /// Who writes. It is the person's own account, through the maker's own program.
     @Published var brain: Brain { didSet { UserDefaults.standard.set(brain.rawValue, forKey: "brain"); look(at: brain) } }
+    /// While the part that hears is still coming: a short word for the side of the window. Empty when it is here.
+    @Published var hearing = ""
     /// Why the one they picked cannot write yet.
     @Published private(set) var brainNote = ""
     /// Opus writes instead of Sonnet. Their choice, because it uses about twice as much of their Claude plan.
