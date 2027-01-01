@@ -422,13 +422,13 @@ private struct PickBrain: View {
                 Poster(arabic: Heads.brain, english: "Who writes\nfor you?", small: "Use the one you already have.\nYour voice stays on this Mac,\nonly the words go there.", tight: guide)
                     .environment(\.still, read ? 20 : still).id(guide).transition(.opacity)
                 HStack(spacing: 90) {
-                    ForEach(Brain.allCases, id: \.self) { b in Orb(b: b, here: f.brains[b] ?? .looking, on: f.pick == b) { withAnimation(.spring(duration: 0.32, bounce: 0.2)) { f.pick = b } } }
+                    ForEach(Brain.allCases, id: \.self) { b in Orb(b: b, here: f.brains[b] ?? .looking, on: f.pick == b) { withAnimation(.spring(duration: 0.32, bounce: 0.2)) { f.choose(b) } } }
                 }
                 .scaleEffect((guide ? 0.80 : 1) * max(1, u)).position(x: g.size.width / 2, y: g.size.height * (guide ? 0.355 : 0.575))
                 Group {
                     if let b = f.pick, guide { Guide(f: f, b: b, here: here!).id(b).transition(.opacity.combined(with: .offset(y: 22))) }
                     else if let b = f.pick { Text("Whether \(b.name) may learn from your words is your own switch, in your \(b.name) settings.").font(.our(.sans, 11.5)).foregroundStyle(cream.opacity(0.5)) }
-                    else if !f.brains.values.contains(.looking) { Text("Which one do you have an account with? Click it.").font(.our(.sansMedium, 14)).foregroundStyle(warm) }
+                    else if !f.brains.values.contains(.looking) { Text("Which one do you have an account with? Click it, and I set it up.").font(.our(.sansMedium, 14)).foregroundStyle(warm) }
                 }
                 .scaleEffect(max(1, u)).position(x: g.size.width / 2, y: g.size.height * (guide ? 0.72 : 0.785))
 
@@ -481,7 +481,7 @@ struct Guide: View {
     private func title(_ s: Link.Stage) -> String {
         switch s {
         case .getting: return "Getting \(b.tool) from \(b.maker)…"
-        case .signing: return "Your browser is open. Press Authorize there."
+        case .signing: return "Your browser is open. Sign in there, then press Authorize."
         case .failed(let why): return why
         case .idle: break
         }
@@ -494,7 +494,7 @@ struct Guide: View {
     private func sub(_ s: Link.Stage) -> String {
         switch s {
         case .getting: return "It is \(b.maker)'s own program, from their own page. About a minute."
-        case .signing: return "You sign in with \(b.maker), not with Sayit. I am watching, \(b.name) lights up here by itself."
+        case .signing: return "It may be another browser than the one you use. Sign in there once, with your \(b.name) account. \(b.name) lights up here by itself."
         case .failed: return "Nothing is broken. Try once more, or use the line for Terminal."
         case .idle: break
         }

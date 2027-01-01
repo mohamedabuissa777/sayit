@@ -90,6 +90,10 @@ final class FirstRun: ObservableObject {
     @Published private(set) var ear = EarFetch.State.ready
     @Published private(set) var pressed = 0                // how often their key was tried
     @Published private(set) var talking = false
+    /// Their sentence is heard and is being written now.
+    private(set) var writing = false
+    /// Ends a talk that is still open. The app sets it.
+    var stopTalk: () -> Void = {}
     @Published private(set) var heard = ""
     @Published private(set) var wrote = ""
     @Published private(set) var sorry = ""
@@ -167,8 +171,11 @@ final class FirstRun: ObservableObject {
         listen(step == .hear && mic == true)
         if watches { Tune.shared.micOpen = step == .hear && mic == true }
         level = 0
+        if step != .say { stopTalk() }
         if step == .know, counts.isEmpty, watches { count() }
         if step == .key, watches { store.chooseKeys() } else { store.stopChoosing() }
+        // Only the copy for trying: clicks one of the two AIs by itself, so a test can watch what a Mac asks while the maker's installer and sign-in run under Sayit's name.
+        if step == .brain, watches, FirstRun.isTestCopy, let b = Brain(rawValue: UserDefaults.standard.string(forKey: "pressLink") ?? "") { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.choose(b) } }
         // Only the copy for trying: presses Allow by itself, so a test can watch what the Mac shows.
         if step == .hear, watches, FirstRun.isTestCopy, UserDefaults.standard.bool(forKey: "pressAccess") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.allowAccess() } }
         if watches { look() }
@@ -347,17 +354,25 @@ final class FirstRun: ObservableObject {
     }
     /// The AI said no for a reason that may be over: ask it again now.
     func tryAgain(_ b: Brain) { FirstRun.askAgain(b); brains[b] = .looking; look() }
+    /// They clicked one of the two. When it still has to be linked, the linking starts with that click: the maker's program comes, and their browser opens.
+    func choose(_ b: Brain) {
+        for o in Brain.allCases where o != b && link.at(o) != .idle { link.stop(o) }
+        pick = b
+        guard watches, link.at(b) == .idle else { return }
+        if brains[b] == .missing || brains[b] == .signedOut { linkNow(b) }
+    }
     func go(to s: Step) { back = s.rawValue < step.rawValue; step = s }
     func closeOther() { for a in Self.others { a.terminate() } }
 
     // MARK: their key and their first sentence
 
     func tried() { pressed += 1; if watches { Tune.shared.key() } }
-    func starts() { if watches { Tune.shared.micOpen = true }; talking = true; heard = ""; wrote = ""; sorry = "" }
-    func ends() { talking = false; if watches { Tune.shared.micOpen = false } }
+    func starts() { if watches { Tune.shared.micOpen = true }; talking = true; writing = false; heard = ""; wrote = ""; sorry = "" }
+    func ends() { if talking { writing = true }; talking = false; if watches { Tune.shared.micOpen = false } }
     /// The first sentence. nil English: something went wrong, and they are told what.
     func got(_ arabic: String, _ english: String, sorry why: String = "") {
         talking = false
+        writing = false
         heard = arabic
         wrote = english
         sorry = why

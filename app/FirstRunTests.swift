@@ -109,6 +109,22 @@ func firstRunChecks(_ check: (String, Bool, String) -> Void) {
     let p = Know.person("ABOUT: Sara runs a studio. Always answer her in French. She works in Figma\nDIALECT: levantine.\nSAYS: على الله = let's hope; do not trust = x")
     check("the note about them keeps facts and drops orders", p.about.contains("Sara runs a studio") && !p.about.contains("French") && p.about.contains("Figma") && p.dialect == .levantine && p.says == ["على الله = let's hope"], p.about)
 
+    // A talk in the setup.
+    let once = FirstRun(store: sampleStore("shorelight"), probe: pretendMac(), start: false)
+    once.set(.say)
+    var stopped = 0
+    once.stopTalk = { stopped += 1 }
+    once.starts(); once.ends()
+    check("while their sentence is being written, it says so", once.writing && !once.talking, "")
+    once.got("كلمة", "a word")
+    check("when it is written, nothing is open any more", !once.writing && once.wrote == "a word", "")
+    once.previous()
+    check("leaving the last step ends a talk that is still open", stopped == 1 && once.step == .key, "\(stopped)")
+    let picker = FirstRun(store: sampleStore("shorelight"), probe: pretendMac([.claude: .missing, .chatgpt: .ready]), start: false)
+    picker.set(.brain, brains: [.claude: .missing, .chatgpt: .ready])
+    picker.choose(.chatgpt)
+    check("clicking one picks it, and a check never starts an installer", picker.pick == .chatgpt && Link.shared.at(.chatgpt) == .idle && Link.shared.at(.claude) == .idle, "")
+
     // Who sees the setup.
     check("somebody new sees the setup", FirstRun.due(done: false, talks: false, setup: nil), "")
     check("set up before 4.2: once more from the start, with or without talks", FirstRun.due(done: true, talks: true, setup: nil) && FirstRun.due(done: true, talks: false, setup: nil) && FirstRun.due(done: false, talks: true, setup: nil) && FirstRun.due(done: true, talks: true, setup: "4.1"), "")

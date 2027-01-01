@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.2.1
+- Click Claude or ChatGPT in the setup and Sayit sets it up right away: it gets the maker's program when it is missing and opens the sign-in. No second button.
+- The setup says clearly that the sign-in may open in another browser than the one you use.
+- A talk can no longer go on behind the finished setup. One sentence is what the setup asks for, and a sentence said there is never typed into another app.
+
 ## 4.2
 Linking your AI works on every Mac now, with one press.
 - Sayit finds Claude Code and Codex wherever they are: installed for Terminal in any of the usual ways, inside the Claude app (also in the folder it uses since December 2026), inside Cursor and VS Code.

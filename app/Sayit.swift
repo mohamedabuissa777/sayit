@@ -575,8 +575,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
                 DispatchQueue.main.async { f?.level = l }
             }, failed: { log("mic: \($0)") })
         }
+        // Leaving the last step, or the setup: a talk that is still open ends there, and nothing of it is written.
+        f.stopTalk = { [weak self] in if self?.live != nil { log("a talk was open when the setup moved on: stopped"); self?.cancel(nil) } }
         f.finished = { [weak self] in
             guard let self else { return }
+            if self.live != nil { log("a talk was open when the setup ended: stopped"); self.cancel(nil) }
             withAnimation(.easeInOut(duration: 1.1)) { self.store.first = nil }
             self.store.go(.home)
             Tune.shared.end()
@@ -713,7 +716,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         // In the first run the key only talks at the last step. Before that it shows that it works.
         if let f = store.first {
             guard f.step == .say, case .ready = f.ear else { if f.step == .key { f.tried() }; return }
-            if live == nil { f.starts() }
+            if live == nil {
+                // One sentence is what the setup asks for. A press after it must not start a talk that nobody sees: it once went on for five minutes behind the finished setup.
+                guard f.wrote.isEmpty, !f.writing else { return }
+                f.starts()
+            }
         }
         if handsFree {
             swallowUp = true
@@ -888,6 +895,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         store.first?.level = 0
         // Changing a text belongs to the box it was selected in. Everything else may go to the window behind, if there is no box here.
         let (spot, elsewhere) = picked == nil ? Spot.target() : (Spot.now(), false)
+        let setup = store.first != nil
         let app = spot.app?.localizedName ?? "unknown"
         let known = reader
         reader = nil
@@ -919,7 +927,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
                 log("\(mode.rawValue) \((length * 10).rounded() / 10)s of talk, ear \(r.earTook)s\(m.ahead ? " (read ahead)" : ""), for \(to.kind), writer \(r.writerTook)s\(r.wasAhead ? " (written ahead)" : ""), all \(seconds(since: released))s")
                 let rec = self.remember(file, app, mode, r.heard, r.wrote, to, length: length, took: seconds(since: released))
                 let took = seconds(since: released)
-                DispatchQueue.main.async { self.deliver(rec, to: spot, elsewhere: elsewhere, took: took) }
+                DispatchQueue.main.async { self.deliver(rec, to: spot, elsewhere: elsewhere, took: took, setup: setup) }
             } catch let e as NoEnglish {
                 log("writer: \(e.why)")
                 let rec = self.remember(file, app, mode, e.heard, "", to, length: length, took: seconds(since: released))
@@ -1009,12 +1017,18 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     }
 
     /// The text goes into the text box they were in when they finished, even if they are looking at something else by now.
-    func deliver(_ r: Record, to spot: Spot, elsewhere: Bool, took: Double) {
+    func deliver(_ r: Record, to spot: Spot, elsewhere: Bool, took: Double, setup: Bool = false) {
         waiting -= 1
         if let f = store.first {  // their first sentence lands in the sky
             pill.gone()
             store.add(r, pick: true, wait: took)
             return f.got(r.heard, r.wrote, sorry: r.wrote.isEmpty ? "I heard nothing. Hold the key and try again" : "")
+        }
+        // It was said in the setup, and the setup is over: it is kept in History, and never typed into the app that lies behind the window.
+        if setup {
+            rest()
+            store.add(r, pick: false, wait: took)
+            return log("a sentence of the setup came after it: kept, not pasted")
         }
         guard !r.wrote.isEmpty else {
             pill.show("I heard nothing", .wait, for: 2)
