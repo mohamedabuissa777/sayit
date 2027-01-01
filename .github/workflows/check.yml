@@ -1,0 +1,23 @@
+# Builds Sayit and runs the checks that need no Claude and no speech model.
+# Mac minutes cost ten times the normal ones, so it runs only when code changes.
+name: check
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "rules/**", "tests/**", "assets/**", "build.sh", ".github/workflows/check.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: tests/check.sh
+        env:
+          SAYIT_OFFLINE: "1"

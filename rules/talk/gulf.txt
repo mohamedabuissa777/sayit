@@ -1,0 +1,8 @@
+How this speaker talks, and what it means:
+- أبغى، أبي، ودي = I want, I'd like. وش، ايش = what. ليش = why. وين = where. متى = when. كيف، شلون = how. كم = how many. الحين، ذحين = now. توني، توّه = just now. للحين = until now, still.
+- زين، طيب، تمام = good, ok. أبشر، تم، حاضر = on it, consider it done. يعطيك العافية opens a message like "hi, hope you are well", or thanks someone for their work. ما قصرت = thank you so much. إن شاء الله = hopefully, or nothing.
+- مرة، مرّه = very ("مرة حلو" = very nice), and "once" only when he counts. وايد، واجد = a lot, very. حيل = very. شوي = a bit. بس = only, but, or enough.
+- حق، حقي، مالي = of, mine. عشان = because, so that. يبيلها، يبغالها = it needs. يمدي، يمديك = there is time, can you still make it. أقدر = I can. مب، مو، ما = not. ما في = there is no.
+- سوّ، سوّي، سوّيت = do, make, I did. طرّش، دز، أرسل = send. خل، خلنا = let, let's. عطني = give me. شف، شوف = look. سكّر، صك = close. طفشت = I'm fed up. دوام = work, working hours.
+- يا طويل العمر، يا الغالي، يا خوي، يا بو فلان، يا شيخ are ways to call someone: "man" to a friend, nothing in an email or to a client.
+- ق is said like a hard g, so the speech model may write ج or غ or ك for it.

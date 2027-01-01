@@ -1,0 +1,11 @@
+# One word per line:   the right word | what it gets heard as | what it is
+Claude | كلود, cloud | the AI from Anthropic
+Claude Code | كلود كود, cloud code | the coding agent
+ChatGPT | شات جي بي تي, تشات جي بي تي | the AI from OpenAI
+Notion | نوشن, موشن | the notes and docs tool
+Slack | سلاك, سلك | the work chat
+LinkedIn | لينكد ان, لنكد ان | the work network
+Loom | لوم, اللوم | a recorded video message
+CRM | سي ار ام | where customers are kept
+ICP | اي سي بي | ideal customer profile
+API | اي بي اي, ايه بي اي | how two programs talk

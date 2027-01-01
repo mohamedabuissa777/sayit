@@ -1,0 +1,29 @@
+name: It wrote something wrong
+description: A sentence that came out wrong. The most useful report there is.
+labels: [sentence]
+body:
+  - type: markdown
+    attributes:
+      value: "**This page is public.** Change names, numbers and anything private before you send it."
+  - type: dropdown
+    id: dialect
+    attributes: { label: Your dialect, options: [Egyptian, Gulf, Levantine, Iraqi, Sudanese, Maghrebi, Another one] }
+    validations: { required: true }
+  - type: textarea
+    id: said
+    attributes: { label: What you said, description: "In Arabic letters, the way you say it", placeholder: "ابعتها الساعة تلاتة لا استنى خليها خمسة" }
+    validations: { required: true }
+  - type: textarea
+    id: heard
+    attributes: { label: What it heard, description: "Open History in Sayit and copy it from there. If it is the same as what you said, leave it empty" }
+  - type: textarea
+    id: wrote
+    attributes: { label: What it wrote }
+    validations: { required: true }
+  - type: textarea
+    id: meant
+    attributes: { label: What it should have written }
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes: { label: Where you were typing, options: [A chat like Slack or WhatsApp, An email, An AI like Claude or ChatGPT, A document, Something else] }

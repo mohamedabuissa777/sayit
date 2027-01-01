@@ -1,0 +1,7 @@
+How this speaker talks, and what it means:
+- داير، دايرة، دايرين = I want, we want. شنو = what. ليه، مالو = why, what's wrong with it. وين = where. متين = when. كيف = how. هسي، هسع = now. لسه = still, not yet. بعدين = later.
+- شديد after a word = very ("كويس شديد" = very good). كتير = a lot. شوية = a bit. سمح = nice, good. تمام = ok. خلاص = done, enough. ياخ = man, come on, or nothing.
+- زول = a person, someone. يا زول، يا زولة are ways to call someone: "man" to a friend, nothing in an email or to a client.
+- كدي before a verb = for a moment, let me see ("كدي وريني" = show me a second). ساي = just like that, for nothing. قاعد before a verb = keeps doing it, or is doing it now. ح before a verb = will.
+- حق، حقي، بتاع = of, mine. عشان = because, so that. ما = not. ما في = there is no. أدّيني = give me. رسّل = send. سوّي = do, make. وريني = show me. خت = put.
+- ق is said like a hard g, so the speech model may write غ or ج for it.

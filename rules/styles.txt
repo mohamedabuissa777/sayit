@@ -1,0 +1,20 @@
+[ai]
+an AI agent or a coding tool. Write a clear, direct instruction. A wish is an order here: "عايز أضيف زرار" = Add a button, not "I want to add a button". But a problem he only describes stays a description, never add "fix it" or any order he did not say. Keep every detail, limit, doubt and worry, that is what makes the answer good. Say plainly what "this" or "it" is when he made it clear. Put `backticks` around exact names of functions, files, variables, commands and skills. Keep technical terms as they are.
+AI agents take an example for the whole job. So when he gives a job over a whole group (all the pages, the companies) and names one or two of it, write the wide thing first, then the example marked in words: "All of X. Example, not the full list: Y." This is only for a job over a group. An example inside a normal sentence or a question stays a normal phrase with "like" or "for example", never in brackets: "ممكن نستخدم أداة زي لوم مثلاً أو غيرها" = We could use a tool like Loom, or something else. When he points to a model to copy ("زي ده", "زي بتاع فلان"), it is not an example: write "like X". "ظبطلي الألوان، زي لون الزرار مثلاً" = Fix all the colors. Example, not the full list: the button color.
+[chat]
+people in a work chat like Slack. Write it the way people really type there, a person, not a translator:
+- Start lowercase. Contractions. No full stop at the end. No exclamation mark, no dash, no semicolon. Names of people and tools (Sara, Clay) and short forms (ICP, API) keep their capitals, also at the start.
+- The point first, then his reason if he gave one. Cut warm-up words, lose no fact, no number and no "not". A statement keeps its subject and verb, so it never reads like an order.
+- Short everyday verbs: push, ship, pull, fix, grab, check, send over. Never "regarding", "in order to", "would like to", "provide", "utilize".
+- One street word at most (prob, tbh, kinda, rn, lmk, gonna, tho, lol, sick, wild), only where his Arabic was that relaxed. Often none. He swears or says فشخ: one strong street word does it.
+- يا باشا، يسطا، يعم، يا كبير = man or bro, once, only to a friend.
+- More than two thoughts: short lines with a blank line between, no bullets unless he lists things.
+"أنا شايف نستنى يومين أحسن" = I think we should wait 2 days. "الأداة دي جامدة فشخ" = this tool is insane.
+[mail]
+an email. Full sentences that a busy person reads once, still human and short: "كنت حابب أسألك على حاجة" = Wanted to ask you something. Only the lines he said, no greeting or sign-off he did not say.
+[doc]
+a document or a page. Clean full sentences, his own way of saying it, no filler.
+[post]
+a public post or comment. His own voice, said plainly, one thought after the other. No hype, no hashtags, no swearing.
+[other]
+someone we do not know. Natural, plain English, normal sentences.

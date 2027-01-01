@@ -1,0 +1,80 @@
+en	Slack	يا خوي طرّش لي البروبوزل الحين، العميل ناطرني من الصبح وأنا متوهق معه	Bro, send me the proposal now. The client has been waiting on me since this morning and I'm in a tight spot with him.		gulf
+en	WhatsApp	هلا والله، ترى العميل هوّن وما عاد يبي يوقع الكونتراكت، وش السواة الحين؟	Hey, just so you know, the client changed his mind and doesn't want to sign the contract anymore. What do we do now?		gulf
+en	Claude	بطّل ملف الإكسل اللي دزيته لك وشوف ليش التوتال مب راكب على أرقام الشهر اللي طاف	Open the Excel file I sent you and see why the total doesn't match last month's numbers.		gulf
+en	Slack	لا ما يمديني أخلص البرزنتيشن اليوم، توني داش الدوام وعندي شغل لين راسي	No, I won't have time to finish the presentation today. I only just got into work and I'm up to my neck in things to do.		gulf
+en	Gmail	يعطيك العافية أستاذ فهد، بغيت أنشدك عن الإنفويس حق شهر عشرة، للحين ما وصلنا منكم شي	Hello Mr. Fahad, I wanted to ask you about the October invoice. We still haven't received anything from you.		gulf
+en	WhatsApp	شفيك مبطي؟ كلنا دشينا الميتنق وما باقي إلا أنت، اخلص علينا عاد	What's taking you so long? We've all joined the meeting and you're the only one missing. Hurry up already.		gulf
+en	Claude	اكتب لي إيميل حق المدير، قل له إني باجر ما أقدر أداوم، وخله سنع ومختصر لا تهذر واجد	Write me an email to the manager telling him I can't come in to work tomorrow. Make it proper and brief, and don't ramble.		gulf
+en	Slack	السيرفر طاح مرة ثانية والربع حايسين من الفجر، تكفى افزع لنا إذا أنت فاضي	The server went down again and the guys have been scrambling since dawn. Please, come help us out if you're free.		gulf
+en	WhatsApp	هقوتي إن سالم بيفنش عقب البونص، بس لا تجيب طاري حق أحد	My guess is that Salem will quit after the bonus, but don't mention it to anyone.		gulf
+en	Slack	كلمت حق الفاينانس عشان البدجت وعيّا يزيدنا ولا ريال، راسه يابس مرة	I talked to the finance guy about the budget and he refused to give us even one riyal more. He's really stubborn.		gulf
+en	Claude	لا مب جذي، قط هالكود كله وابدأ من يديد، وخل البتن على اليسار مثل ما قلت لك	No, not like that. Throw out all this code and start over, and put the button on the left like I told you.		gulf
+en	WhatsApp	أشوى إن الفلايت تأجلت، توني أدري إن جوازي ناسيه في البيت، كان رحت وطي	Thank goodness the flight was delayed. I only just realized I left my passport at home. I would have been done for.		gulf
+en	Gmail	أستاذة نورة، الديزاين اللي طرشتوه أمس وايد حلو، بس ودنا تغيرون اللون لأنه شوي ماصخ	Ms. Noura, the design you sent yesterday is very nice, but we'd like you to change the color because it's a bit bland.		gulf
+en	Slack	منهو اللي لعب في الداشبورد؟ الأرقام كلها معفوسة والمدير بيجي عقب شوي يبي يشوفها	Who messed with the dashboard? The numbers are all jumbled, and the manager is coming in a little while to see them.		gulf
+en	WhatsApp	ازهلها يا بو خالد، أنا أخلص الريبورت الليلة وأنت زهّب أغراضك عشان نكشت باجر	Leave it to me, Abu Khalid. I'll finish the report tonight, and you get your things ready so we can go camping tomorrow.		gulf
+en	Claude	لخص لي هالميتنق في خمس نقاط، وعلمني وش اللي علي أنا ووش اللي على الربع	Summarize this meeting for me in five points, and tell me what I have to do and what the rest of the team has to do.		gulf
+en	Slack	هلأ عم بحكي مع الكلاينت، بس خلص الكول برنلك دغري	I'm talking to the client right now; as soon as I finish the call I'll ring you right away.		levantine
+en	WhatsApp	ولك وينك يا زلمة، صرلنا ساعة ناطرينك بالميتنج روم وما حدا عم يرد	Where are you, man? We've been waiting for you in the meeting room for an hour and nobody's answering.		levantine
+en	Claude	شيللي هالباراغراف من الإيميل وخلي الباقي متل ما هو، ما تزيد شي من عندك	Remove this paragraph from the email and leave the rest as it is; don't add anything of your own.		levantine
+en	Slack	لا ما بدي ياك تبعت الديزاين هلأ، استنى شوي لبين ما يشوفه المدير	No, I don't want you to send the design now; wait a bit until the manager sees it.		levantine
+en	Gmail	مرحبا أستاذ سامر، بعتلك الإنفويس مبارح العشية، يا ريت تطل عليها وتردلي خبر قبل الخميس	Hello Mr. Samer, I sent you the invoice yesterday evening; I'd appreciate it if you could take a look at it and get back to me before Thursday.		levantine
+en	WhatsApp	شو رأيك نتغدى سوا بكرا بعد البريزنتيشن؟ في محل جديد حد المكتب أكلاته بتشهي	How about we have lunch together tomorrow after the presentation? There's a new place next to the office and its food is really appetizing.		levantine
+en	Slack	مين اللي لعب بالسيتنجز تبع السيرفر؟ كل شي تخربط ومش عارفين من وين نبلش	Who messed with the server settings? Everything got messed up and we don't know where to start.		levantine
+en	Claude	اعملي ليست بكل التاسكات اللي لسا ما خلصت، وحط المستعجل منها لفوق	Make me a list of all the tasks that aren't finished yet, and put the urgent ones at the top.		levantine
+en	WhatsApp	والله هلكت اليوم، من الصبح وأنا قاعد عالابتوب وما لحقت حتى آكل لقمة	Honestly, I'm exhausted today; I've been sitting at the laptop since morning and haven't even had time to eat a bite.		levantine
+en	Slack	ليش هيك الريبورت طالع ناقص؟ في كم رقم مش راكبين عبعض، شيك عليهم منيح	Why did the report come out incomplete like this? There are a few numbers that don't add up; check them carefully.		levantine
+en	Gmail	بعتذر منك كتير عالتأخير، كان عنا ضغط شغل، والبروبوزل رح يكون عندك بكرا عبكير	I'm very sorry for the delay; we had a heavy workload, and the proposal will be with you early tomorrow.		levantine
+en	Slack	لا تعتل هم الديدلاين، حكيت مع الزبون وعطانا كمان جمعة لنخلص عرواق	Don't worry about the deadline; I spoke to the customer and he gave us another week so we can finish at an easy pace.		levantine
+en	Claude	هالكود مش زابط معي، فتشلي وين الغلط وفهمني ياه شوي شوي بدون فزلكة	This code isn't working for me; find where the mistake is and explain it to me step by step without showing off.		levantine
+en	WhatsApp	إذا فيك تمرق لعندي عالأوفيس جيب معك الشاحن، نسيته بالبيت والموبايل عم يطفي	If you can stop by my office, bring the charger with you; I forgot mine at home and my phone is dying.		levantine
+en	Slack	هاد الموظف الجديد كتير شاطر، بس بدو حدا يقعد معه ويفرجيه السيستم كيف بيمشي	This new employee is very capable, but he needs someone to sit with him and show him how the system works.		levantine
+en	Gmail	بدنا نأجل الميتنج لبعد بكرا لأنه نص التيم معطل، بيناسبك الوقت ولا منشوف غيره؟	We need to postpone the meeting to the day after tomorrow because half the team is off; does that time suit you or shall we look for another one?		levantine
+en	Slack	هسه دزيتلك الفايل مال الريبورت، شوفه وگلي إذا بي شي ناقص	I just sent you the report file. Look at it and tell me if anything is missing from it.		iraqi
+en	WhatsApp	شلونك عيني، باچر ما أگدر أجي للميتنغ، عندي شغلة ضرورية ويا أبويه	How are you, my dear? I can't come to the meeting tomorrow, I have something urgent to do with my dad.		iraqi
+en	Claude	سويلي سمري لهاي الإيميلات كلها، وخليها چم سطر بس، ما أريد هواية حچي	Make me a summary of all these emails, and keep it to just a few lines. I don't want a lot of talk.		iraqi
+en	Slack	لا، لا تدز الإنفويس هسه، اصبر لمن المدير يباوع عليه	No, don't send the invoice now. Wait until the manager takes a look at it.		iraqi
+en	Gmail	أستاذ، العقد صار جاهز، بس نحتاج السيگنتشر مالتك گبل يوم الخميس حتى نبدي بالشغل	Sir, the contract is ready now, but we need your signature before Thursday so we can start the work.		iraqi
+en	Slack	منو لعب بالسيتنگز مال السيرفر؟ البارحة چان يشتغل زين واليوم خربان	Who messed with the server settings? It was working fine yesterday and today it's broken.		iraqi
+en	WhatsApp	وينك ولك، صارلي ساعة واگف يم الباب مال الأوفيس وماكو أحد يفتحلي	Where are you, man? I've been standing by the office door for an hour and there's nobody to open it for me.		iraqi
+en	Claude	هذا الكود بي إيرور وما دا أعرف منين جاي، دوّرلي عليه وصلحه بس لا تغير غير شي	This code has an error and I can't figure out where it's coming from. Find it for me and fix it, but don't change anything else.		iraqi
+en	Slack	أكو مجال نأجل الديدلاين يومين؟ التيم كلش تعبان وبعد عدنا هواية شغل	Is there any chance we can push the deadline back two days? The team is very tired and we still have a lot of work.		iraqi
+en	WhatsApp	خوش فكرة، بس الكلاينت يريد السعر أرخص، شگد نگدر ننزله بعد؟	Good idea, but the client wants a cheaper price. How much further can we lower it?		iraqi
+en	Gmail	رجاءً دزولنا الكوتيشن الجديد اليوم، لأن القديم بي غلط بالأرقام وما يصير نعتمد عليه	Please send us the new quotation today, because the old one has a mistake in the numbers and we can't rely on it.		iraqi
+en	Claude	اكتبلي رد للزبون، گله الأوردر راح يتأخر لباچر العصر، وخلي الحچي حباب ومرتب	Write me a reply to the customer. Tell him the order will be delayed until tomorrow afternoon, and make the wording kind and polished.		iraqi
+en	WhatsApp	لا عيني ما زعلان منك، بس چنت مشغول وما شفت المسج إلا هسه	No, my dear, I'm not upset with you. I was just busy and didn't see the message until now.		iraqi
+en	Slack	ليش شلت السلايد الأخير من البرزنتيشن؟ رجعه لمكانه، المدير يريده	Why did you remove the last slide from the presentation? Put it back in its place, the manager wants it.		iraqi
+en	WhatsApp	آني هسه طالع من البيت، الشارع كلش زحمة، إذا تأخرت ابدوا بلياي	I'm leaving the house now. The road is very crowded, so if I'm late, start without me.		iraqi
+en	Claude	مو هيچي ردتها، رجع الديزاين مثل ما چان وبس كبر اللوگو شوية	That's not how I wanted it. Put the design back the way it was and just make the logo a little bigger.		iraqi
+en	Slack	يا أحمد عليك الله رسل لي الريبورت هسي، المدير قاعد يفتش ليهو من الصباح	Ahmed, please send me the report right now, the manager has been looking for it since this morning.		sudanese
+en	WhatsApp	يا زول إنت وين؟ الميتنق بدا ونحن راجينك لينا ربع ساعة	Man, where are you? The meeting has started and we've been waiting for you for fifteen minutes.		sudanese
+en	Claude	كدي عاين لي الكود دا ووريني الإيرور جاي من وين، وما تغير فيهو أي حاجة	Just take a look at this code for me and tell me where the error is coming from, and don't change anything in it.		sudanese
+en	Gmail	القروش لسع ما نزلت في الحساب، ممكن تراجعوا الإنفويس وتردوا علينا باكر؟	The money still hasn't come into the account. Could you check the invoice and get back to us tomorrow?		sudanese
+en	Slack	لا لا، ما تعمل ديبلوي هسي، التيست جايط شديد وداير ليهو شغل	No, no, don't deploy now. The test is a complete mess and needs work.		sudanese
+en	WhatsApp	الكلاينت دا حردان مننا عشان اتأخرنا عليهو، كدي اضرب ليهو وطايب خاطرو	This client is upset and giving us the cold shoulder because we were late with him. Just call him and smooth things over.		sudanese
+en	Claude	اكتب لي إيميل للكلاينت، قول ليهو الشغل بيكمل بعد باكر، وخلي الكلام سمح وقصير	Write me an email to the client. Tell him the work will be finished the day after tomorrow, and keep the wording nice and short.		sudanese
+en	Slack	أنا ما عندي بيهو شغلة، الزول دا غير الديزاين من راسو ساكت وما كلم زول	I had nothing to do with it. That guy changed the design on his own for no good reason and didn't tell anyone.		sudanese
+en	WhatsApp	والله أنا زهجت من الشغل دا عديل كدا، أرح نمرق نشرب لينا شاي	Honestly, I'm downright fed up with this work. Let's go out and have some tea.		sudanese
+en	Slack	منو الشال اللابتوب الكان مختوت في التربيزة جنب البرنتر؟	Who took the laptop that was sitting on the table next to the printer?		sudanese
+en	Claude	الترجمة دي مسيخة وما بتشبه كلامنا كلو كلو، اكتبها لي تاني بي ستايل أخف	This translation is bland and doesn't sound like the way we talk at all. Write it for me again in a lighter style.		sudanese
+en	Gmail	نحن موافقين على البروبوزال، لكن السعر دا غالي شديد، بتقدروا تنقصوا لينا كم؟	We agree to the proposal, but this price is very expensive. How much can you take off for us?		sudanese
+en	WhatsApp	ما تبقى شفقان كدا يا أخوي، الفايل يا دوب وصلني وبرسلو ليك طوالي	Don't be so impatient, brother. The file has only just reached me and I'll send it to you right away.		sudanese
+en	Slack	غايتو أنا نضمت معاهو في موضوع الديدلاين، لكن الزول دا راسو قوي وما بيسمع الكلام	Well, for my part, I talked to him about the deadline, but the guy is stubborn and doesn't listen.		sudanese
+en	WhatsApp	لا يا حبيب، الليلة ما بقدر أجي الأوفيس، عيان شديد وراقد في البيت	No, my friend, I can't come to the office today. I'm really sick and lying in bed at home.		sudanese
+en	Claude	لخص لي الدوكيومنت دا في خمسة نقاط، والكلام الما عندو لازمة دا كلو شيلو	Summarize this document for me in five points, and remove all the unnecessary text.		sudanese
+en	Slack	صافي أنا ساليت الريبورت ديال البارح، دابا غادي نصيفطو ليك باش تشوفو قبل الميتينغ	Okay, I've finished yesterday's report. I'm going to send it to you now so you can look at it before the meeting.		maghrebi
+en	WhatsApp	واش نتا فالدار ولا مازال فالخدمة؟ بغيت ندوز عندك نجيب الشارجور ديالي حيت التيليفون غادي يطفا	Are you at home or still at work? I want to drop by your place to get my charger because my phone is about to die.		maghrebi
+en	Claude	عافاك قاد ليا هاد الإيميل وخليه قصير، وما تزيد فيه حتى حاجة من عندك	Please fix up this email for me and keep it short, and don't add anything of your own to it.		maghrebi
+en	Slack	لا لا، ما تديرش الديبلوي دابا، تسنى حتى نهضر مع يوسف ونرد عليك	No, no, don't do the deploy now. Wait until I talk to Youssef and get back to you.		maghrebi
+en	Gmail	السلام سي كريم، توحشناك، بغيت غير نسولك واش وصلاتك الفاكتورة اللي صيفطنا ليك السيمانة اللي فاتت	Hello Mr. Karim, we've missed you. I just wanted to ask whether you received the invoice we sent you last week.		maghrebi
+en	WhatsApp	أنا راني واحل فالطريق، الطوموبيل خسرات ليا، بداو الميتينغ بلا بيا وأنا نلحق عليكم من بعد	I'm stuck on the road, my car broke down. Start the meeting without me and I'll catch up with you afterwards.		maghrebi
+en	Claude	قلب ليا فهاد الفايل على السمية ديال الكليان وقول ليا شحال من مرة كاينة	Search this file for the client's name and tell me how many times it appears.		maghrebi
+en	Slack	شكون اللي بدل الباسوورد ديال السيرفر؟ هادي ساعة وأنا كنحاول ندخل وما بغاش يخدم ليا	Who changed the server password? I've been trying to get in for an hour and it won't work for me.		maghrebi
+en	WhatsApp	خويا راه الدراري كاملين جايين اليوم بالليل، جيب معاك شي حاجة نشربوها وما تعطلش علينا بزاف	Bro, all the guys are coming tonight. Bring something for us to drink and don't keep us waiting too long.		maghrebi
+en	Slack	هاد الديزاين زوين بزاف ولكن اللون ديال البوطون ما عجبنيش، واخا تبدلو وتوريني كيفاش جا؟	This design is really nice, but I don't like the color of the button. Could you change it and show me how it turns out?		maghrebi
+en	Gmail	سمح ليا بزاف على الروطار، كنت مريض هاد اليومين، غدا الصباح إن شاء الله يكون عندك الكونترا موجود	I'm very sorry for the delay, I've been sick these past couple of days. Tomorrow morning, God willing, you'll have the contract ready.		maghrebi
+en	WhatsApp	واش راك خويا؟ راني نستنى فيك قدام البيرو هادي نص ساعة، علاش ما راكش ترد على التيليفون؟	How are you, bro? I've been waiting for you in front of the office for half an hour. Why aren't you answering your phone?		maghrebi
+en	Slack	يزي بلا فيتشرز جديدة توا، خلينا نصلحو البڨز لولين وبعد نشوفو شنوة نزيدو	Enough with new features for now. Let's fix the bugs first, and then we'll see what to add.		maghrebi
+en	Claude	ما فهمت والو من هاد الإيرور، شرح ليا بالشوية شنو واقع وفين خاصني نبدل الكود	I didn't understand anything about this error. Explain to me slowly what's happening and where I need to change the code.		maghrebi
+en	WhatsApp	برشا خدمة عندي اليوم، ما نجمش نخرج معاكم للكافي، خليوها لغدوة بعد الشيفت متاعي	I have a lot of work today, I can't go out with you to the café. Leave it for tomorrow after my shift.		maghrebi
+en	Slack	الكليان عيط ليا دابا وهو مقلق بزاف، خاصنا نلقاو شي حل للبروبليم قبل ما يسد البيرو	The client just called me and he's very upset. We need to find some solution to the problem before the office closes.		maghrebi

@@ -1,0 +1,28 @@
+history.jsonl
+lessons.jsonl
+words.json
+*.wav
+*.aiff
+log.txt
+sign.*
+*.pem
+*.p12
+.env*
+
+# Too big, setup.sh fetches it
+models/
+*.safetensors
+
+# Leftovers
+old/
+build/
+*.app
+*.icns.tmp
+.DS_Store
+__pycache__/
+dist/
+
+# Thmanyah letters never go to GitHub, their licence forbids it
+*.otf
+letters.bin
+*hmanyah*

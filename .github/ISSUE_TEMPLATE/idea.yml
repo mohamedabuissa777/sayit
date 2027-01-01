@@ -1,0 +1,11 @@
+name: An idea
+description: Something you miss
+labels: [idea]
+body:
+  - type: textarea
+    id: moment
+    attributes: { label: The moment you missed it, description: "What were you doing? The moment helps more than the solution" }
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes: { label: What would have helped }

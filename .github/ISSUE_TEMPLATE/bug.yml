@@ -1,0 +1,18 @@
+name: Something does not work
+description: It does not start, does not hear, does not land
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, placeholder: "I hold the key and nothing shows" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How to make it happen again, placeholder: "1. Open Notes  2. Hold right Option  3. ..." }
+  - type: input
+    id: version
+    attributes: { label: Version of Sayit and of macOS, placeholder: "4.0, macOS 26.2, M1" }
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes: { label: The last lines of the log, description: "In Terminal: tail -20 ~/Library/Application\\ Support/Sayit/log.txt. It holds times and errors, not what you said. Read it before you paste it", render: text }

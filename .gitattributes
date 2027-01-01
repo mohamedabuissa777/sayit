@@ -1,0 +1,8 @@
+* text=auto
+*.swift text diff=swift
+*.sh text eol=lf
+*.heic binary
+*.icns binary
+*.ttf binary
+*.png binary
+*.jpg binary
